@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000005c1', 'sc-admin@example.test', '{"full_name": "Admin"}'),
@@ -66,6 +66,13 @@ select results_eq(
   $$ select updated_by from public.site_content where key = 'history' $$,
   $$ values ('00000000-0000-0000-0000-0000000005c1'::uuid) $$,
   'the change is stamped with the admin who made it'
+);
+select lives_ok(
+  $$ insert into public.site_content (key, value) values
+       ('about_intro', '"Welcome."'),
+       ('values', '[{"title": "Learning", "body": "Together."}]'),
+       ('team', '[{"title": "A. Fake", "body": "Provost"}]') $$,
+  'the About page introduction, values and team are known keys'
 );
 select throws_ok(
   $$ insert into public.site_content (key, value) values ('anything_else', '"x"') $$,

@@ -10,8 +10,9 @@ import {
   SITE_CONTENT_FIELDS,
   SITE_CONTENT_GROUPS,
   SITE_CONTENT_NAMES,
+  itemLabels,
   toEditText,
-  type FaithArticle,
+  type ContentItem,
 } from "@/lib/site-content";
 
 export const metadata: Metadata = { title: "Site content", robots: { index: false } };
@@ -22,7 +23,7 @@ const dateTimeFormat = new Intl.DateTimeFormat("en-NG", {
   timeZone: "Africa/Lagos",
 });
 
-/** GHTI's public text: welcome, mission, history, Statement of Faith, contacts, privacy, fee. */
+/** GHTI's public text: welcome, mission, About page, Statement of Faith, contacts, privacy, fee. */
 function SiteContentPage() {
   return (
     <>
@@ -72,7 +73,8 @@ async function SiteContentForms() {
                 kind={field.kind}
                 max={field.max}
                 initialText={toEditText(name, value)}
-                initialArticles={field.kind === "articles" ? ((value as FaithArticle[]) ?? []) : []}
+                initialArticles={field.kind === "articles" ? ((value as ContentItem[]) ?? []) : []}
+                item={field.kind === "articles" ? itemLabels(name) : undefined}
               />
             </div>
           );

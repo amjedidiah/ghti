@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  itemLabels,
   parseSiteContentForm,
   readSiteContent,
   SITE_CONTENT_FIELDS,
@@ -28,6 +29,9 @@ describe("SITE_CONTENT_FIELDS", () => {
         "mission",
         "history",
         "statement_of_faith",
+        "about_intro",
+        "values",
+        "team",
         "contact_address",
         "contact_phone",
         "contact_email",
@@ -105,6 +109,50 @@ describe("parseSiteContentForm", () => {
       ),
     ).toEqual({ ok: false, message: "Each article needs a title and its text." });
     expect(parseSiteContentForm("statementOfFaith", form([]))).toEqual({ ok: true, value: null });
+  });
+
+  test("values and team are lists with their own labels and limits", () => {
+    expect(
+      parseSiteContentForm(
+        "team",
+        form([
+          ["title", "Prof. A. Example"],
+          ["body", "Provost"],
+        ]),
+      ),
+    ).toEqual({ ok: true, value: [{ title: "Prof. A. Example", body: "Provost" }] });
+    expect(
+      parseSiteContentForm(
+        "team",
+        form([
+          ["title", "Pst. B. Example"],
+          ["body", ""],
+        ]),
+      ),
+    ).toEqual({ ok: false, message: "Each person needs a name and a role." });
+    expect(
+      parseSiteContentForm(
+        "team",
+        form([
+          ["title", "Sis. C. Example"],
+          ["body", "x".repeat(201)],
+        ]),
+      ),
+    ).toEqual({
+      ok: false,
+      message: "Keep each name under 200 characters and each role under 200.",
+    });
+    expect(
+      parseSiteContentForm(
+        "values",
+        form([
+          ["title", ""],
+          ["body", "Learning together."],
+        ]),
+      ),
+    ).toEqual({ ok: false, message: "Each value needs a name and its text." });
+    expect(itemLabels("values").noun).toBe("value");
+    expect(itemLabels("statementOfFaith").noun).toBe("article");
   });
 
   test("emails, phones and one-line answers are checked", () => {

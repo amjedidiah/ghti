@@ -9,13 +9,14 @@ import { normalisePhone } from "@/lib/validation/application";
 // is checked. Anything missing or malformed reads as null, and the page shows
 // a "Waiting for GHTI" placeholder. Pure; tested in site-content.test.ts.
 
-export type FaithArticle = { title: string; body: string };
+/** One entry in a list: a faith article, a value, or a person (name and role). */
+export type ContentItem = { title: string; body: string };
 
 type Kind = "text" | "line" | "email" | "phone" | "paragraphs" | "articles";
 type ValueOf<K extends Kind> = K extends "paragraphs"
   ? string[]
   : K extends "articles"
-    ? FaithArticle[]
+    ? ContentItem[]
     : string;
 
 export const SITE_CONTENT_GROUPS = [
@@ -39,6 +40,19 @@ type FieldDef = {
   kind: Kind;
   /** Longest text, in characters (per paragraph or article body for lists). */
   max: number;
+  /** For lists ("articles"): what one entry is called and what its two parts are. */
+  item?: ItemLabels;
+};
+
+export type ItemLabels = {
+  /** One entry, in lower case: "article", "value", "person". */
+  noun: string;
+  title: string;
+  body: string;
+  /** 1 for a one-line body (a role), more for a paragraph. */
+  bodyLines: number;
+  /** Shown when one part is filled and the other is not. */
+  incomplete: string;
 };
 
 export const SITE_CONTENT_FIELDS = {
@@ -60,14 +74,55 @@ export const SITE_CONTENT_FIELDS = {
     kind: "text",
     max: 600,
   },
+  aboutIntro: {
+    key: "about_intro",
+    label: "About page introduction",
+    hint: "One or two sentences at the top of the About page.",
+    input: 9,
+    group: "home",
+    kind: "text",
+    max: 600,
+  },
   history: {
     key: "history",
-    label: "History",
-    hint: "On the About page. Leave an empty line between paragraphs.",
+    label: "Our motivation",
+    hint: "Why GHTI was founded, on the About page. Leave an empty line between paragraphs.",
     input: 9,
     group: "home",
     kind: "paragraphs",
     max: 3000,
+  },
+  values: {
+    key: "values",
+    label: "Our values",
+    hint: "Why choose GHTI: each value's name and a sentence or two, in order. On the About page.",
+    input: 9,
+    group: "home",
+    kind: "articles",
+    max: 600,
+    item: {
+      noun: "value",
+      title: "name",
+      body: "text",
+      bodyLines: 3,
+      incomplete: "Each value needs a name and its text.",
+    },
+  },
+  team: {
+    key: "team",
+    label: "Our team",
+    hint: "Each officer's name (with title, e.g. Prof. or Pst.) and role, in order. On the About page.",
+    input: 32,
+    group: "home",
+    kind: "articles",
+    max: 200,
+    item: {
+      noun: "person",
+      title: "name",
+      body: "role",
+      bodyLines: 1,
+      incomplete: "Each person needs a name and a role.",
+    },
   },
   statementOfFaith: {
     key: "statement_of_faith",
@@ -77,6 +132,13 @@ export const SITE_CONTENT_FIELDS = {
     group: "faith",
     kind: "articles",
     max: 3000,
+    item: {
+      noun: "article",
+      title: "title",
+      body: "text",
+      bodyLines: 4,
+      incomplete: "Each article needs a title and its text.",
+    },
   },
   contactAddress: {
     key: "contact_address",
@@ -196,6 +258,20 @@ export type ParsedContent = { ok: true; value: Json | null } | { ok: false; mess
 
 const MAX_ARTICLES = 40;
 
+/** How a list's entries are labelled (articles for any list without its own labels). */
+export function itemLabels(name: SiteContentName): ItemLabels {
+  const field: FieldDef = SITE_CONTENT_FIELDS[name];
+  return (
+    field.item ?? {
+      noun: "article",
+      title: "title",
+      body: "text",
+      bodyLines: 4,
+      incomplete: "Each article needs a title and its text.",
+    }
+  );
+}
+
 /**
  * What an admin submitted for one piece of content -> the value to store, or
  * null to clear it (the page then shows its placeholder again). Text kinds
@@ -211,16 +287,17 @@ export function parseSiteContentForm(name: SiteContentName, form: FormData): Par
     const articles = titles
       .map((title, index) => ({ title, body: bodies[index] ?? "" }))
       .filter((article) => article.title || article.body);
+    const labels = itemLabels(name);
     if (articles.some((article) => !article.title || !article.body)) {
-      return { ok: false, message: "Each article needs a title and its text." };
+      return { ok: false, message: labels.incomplete };
     }
     if (articles.length > MAX_ARTICLES) {
-      return { ok: false, message: `Keep it to ${MAX_ARTICLES} articles or fewer.` };
+      return { ok: false, message: `Keep it to ${MAX_ARTICLES} entries or fewer.` };
     }
     if (articles.some((article) => article.title.length > 200 || article.body.length > field.max)) {
       return {
         ok: false,
-        message: `Keep titles under 200 characters and each article under ${field.max.toLocaleString("en-NG")}.`,
+        message: `Keep each ${labels.title} under 200 characters and each ${labels.body} under ${field.max.toLocaleString("en-NG")}.`,
       };
     }
     return { ok: true, value: articles.length > 0 ? articles : null };

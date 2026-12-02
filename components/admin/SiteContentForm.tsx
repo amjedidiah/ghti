@@ -8,7 +8,7 @@ import FormMessage from "@/components/forms/FormMessage";
 import SubmitButton from "@/components/forms/SubmitButton";
 import Textarea from "@/components/forms/Textarea";
 import TextInput from "@/components/forms/TextInput";
-import type { FaithArticle } from "@/lib/site-content";
+import type { ContentItem, ItemLabels } from "@/lib/site-content";
 import { initialFormState, type FormState } from "@/lib/validation/auth";
 
 type Kind = "text" | "line" | "email" | "phone" | "paragraphs" | "articles";
@@ -26,6 +26,7 @@ function SiteContentForm({
   max,
   initialText,
   initialArticles,
+  item,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   label: string;
@@ -33,7 +34,9 @@ function SiteContentForm({
   kind: Kind;
   max: number;
   initialText: string;
-  initialArticles: FaithArticle[];
+  initialArticles: ContentItem[];
+  /** How a list's entries are labelled (lists only). */
+  item?: ItemLabels;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const id = useId();
@@ -42,8 +45,8 @@ function SiteContentForm({
 
   return (
     <form action={formAction} className="space-y-4">
-      {kind === "articles" ? (
-        <ArticlesEditor label={label} hint={hint} initial={initialArticles} />
+      {kind === "articles" && item ? (
+        <ArticlesEditor label={label} hint={hint} item={item} initial={initialArticles} />
       ) : (
         <Field id={id} label={label} hint={hint} error={error}>
           {kind === "text" || kind === "paragraphs" ? (
@@ -78,16 +81,19 @@ function SiteContentForm({
   );
 }
 
-/** The Statement of Faith: articles with a title and text, in order. */
+/** A list in order: faith articles, values or people, each with two parts. */
 function ArticlesEditor({
   label,
   hint,
+  item,
   initial,
 }: {
   label: string;
   hint: string;
-  initial: FaithArticle[];
+  item: ItemLabels;
+  initial: ContentItem[];
 }) {
+  const noun = item.noun.charAt(0).toUpperCase() + item.noun.slice(1);
   const baseId = useId();
   // Keys stay stable while articles move or go.
   const [articles, setArticles] = useState(() =>
@@ -121,7 +127,7 @@ function ArticlesEditor({
           return (
             <li key={article.key} className="rounded-md border border-border p-4">
               <div className="space-y-3">
-                <Field id={`${id}-title`} label={`Article ${index + 1}: title`}>
+                <Field id={`${id}-title`} label={`${noun} ${index + 1}: ${item.title}`}>
                   <TextInput
                     id={`${id}-title`}
                     name="title"
@@ -130,32 +136,42 @@ function ArticlesEditor({
                     onChange={(event) => update(index, "title", event.target.value)}
                   />
                 </Field>
-                <Field id={`${id}-body`} label={`Article ${index + 1}: text`}>
-                  <Textarea
-                    id={`${id}-body`}
-                    name="body"
-                    rows={4}
-                    value={article.body}
-                    onChange={(event) => update(index, "body", event.target.value)}
-                  />
+                <Field id={`${id}-body`} label={`${noun} ${index + 1}: ${item.body}`}>
+                  {item.bodyLines === 1 ? (
+                    <TextInput
+                      id={`${id}-body`}
+                      name="body"
+                      maxLength={200}
+                      value={article.body}
+                      onChange={(event) => update(index, "body", event.target.value)}
+                    />
+                  ) : (
+                    <Textarea
+                      id={`${id}-body`}
+                      name="body"
+                      rows={item.bodyLines}
+                      value={article.body}
+                      onChange={(event) => update(index, "body", event.target.value)}
+                    />
+                  )}
                 </Field>
                 <div className="flex flex-wrap gap-2">
                   <IconButton
-                    label={`Move article ${index + 1} up`}
+                    label={`Move ${item.noun} ${index + 1} up`}
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                   >
                     <ArrowUp className="size-4" aria-hidden />
                   </IconButton>
                   <IconButton
-                    label={`Move article ${index + 1} down`}
+                    label={`Move ${item.noun} ${index + 1} down`}
                     disabled={index === articles.length - 1}
                     onClick={() => move(index, 1)}
                   >
                     <ArrowDown className="size-4" aria-hidden />
                   </IconButton>
                   <IconButton
-                    label={`Remove article ${index + 1}`}
+                    label={`Remove ${item.noun} ${index + 1}`}
                     onClick={() => setArticles((current) => current.filter((_, i) => i !== index))}
                   >
                     <Trash2 className="size-4" aria-hidden />
@@ -175,7 +191,7 @@ function ArticlesEditor({
         className="inline-flex items-center gap-1.5 rounded-md border border-border px-4 py-2.5 text-sm font-semibold text-primary hover:bg-muted"
       >
         <Plus className="size-4" aria-hidden />
-        Add an article
+        Add {/^[aeiou]/.test(item.noun) ? "an" : "a"} {item.noun}
       </button>
     </fieldset>
   );
