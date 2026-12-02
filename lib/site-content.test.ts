@@ -155,6 +155,79 @@ describe("parseSiteContentForm", () => {
     expect(itemLabels("statementOfFaith").noun).toBe("article");
   });
 
+  test("team entries take an optional photo link on CRM's website; other lists ignore it", () => {
+    const photo = "https://crm-world.org.ng/wp-content/uploads/2024/08/portrait.png";
+    expect(
+      parseSiteContentForm(
+        "team",
+        form([
+          ["title", "Prof. A. Example"],
+          ["body", "Provost"],
+          ["image", photo],
+          ["title", "Pst. B. Example"],
+          ["body", "Registrar"],
+          ["image", "  "],
+        ]),
+      ),
+    ).toEqual({
+      ok: true,
+      value: [
+        { title: "Prof. A. Example", body: "Provost", image: photo },
+        { title: "Pst. B. Example", body: "Registrar" },
+      ],
+    });
+    const refused = parseSiteContentForm(
+      "team",
+      form([
+        ["title", "Prof. A. Example"],
+        ["body", "Provost"],
+        ["image", "https://example.com/portrait.png"],
+      ]),
+    );
+    expect(refused.ok).toBe(false);
+    // A photo alone is half an entry.
+    expect(
+      parseSiteContentForm(
+        "team",
+        form([
+          ["title", ""],
+          ["body", ""],
+          ["image", photo],
+        ]),
+      ),
+    ).toEqual({ ok: false, message: "Each person needs a name and a role." });
+    expect(
+      parseSiteContentForm(
+        "values",
+        form([
+          ["title", "Learning"],
+          ["body", "Together."],
+          ["image", photo],
+        ]),
+      ),
+    ).toEqual({ ok: true, value: [{ title: "Learning", body: "Together." }] });
+  });
+
+  test("a stored photo link that is not allowed is dropped, keeping the entry", () => {
+    const content = readSiteContent([
+      {
+        key: "team",
+        value: [
+          { title: "A", body: "Provost", image: "https://example.com/x.png" },
+          {
+            title: "B",
+            body: "Registrar",
+            image: "https://crm-world.org.ng/wp-content/uploads/b.png",
+          },
+        ],
+      },
+    ]);
+    expect(content.team).toEqual([
+      { title: "A", body: "Provost" },
+      { title: "B", body: "Registrar", image: "https://crm-world.org.ng/wp-content/uploads/b.png" },
+    ]);
+  });
+
   test("emails, phones and one-line answers are checked", () => {
     expect(parseSiteContentForm("contactEmail", form([["value", "not an email"]])).ok).toBe(false);
     expect(parseSiteContentForm("contactPhone", form([["value", "12345"]])).ok).toBe(false);

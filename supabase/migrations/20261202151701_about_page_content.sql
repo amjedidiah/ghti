@@ -4,8 +4,7 @@
 -- string; `values` and `team` are lists of { title, body } (a value's name and
 -- text; a person's name and role).
 --
--- No content is inserted here: the repository is public, and the officers'
--- names are entered as site content, not committed.
+-- The content itself is in 20261202163218_site_content_about_text.sql.
 
 alter table public.site_content drop constraint site_content_key_known;
 alter table public.site_content add constraint site_content_key_known check (key in (

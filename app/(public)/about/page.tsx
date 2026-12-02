@@ -1,3 +1,4 @@
+import { UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -78,10 +79,29 @@ async function AboutPage() {
               {content.team.map((person) => (
                 <li
                   key={person.title}
-                  className="rounded-xl border border-l-4 border-border border-l-accent bg-card p-5 shadow-sm"
+                  className="flex items-center gap-4 rounded-xl border border-l-4 border-border border-l-accent bg-card p-5 shadow-sm"
                 >
-                  <p className="font-display text-lg font-bold text-primary">{person.title}</p>
-                  <p className="mt-1 text-sm text-secondary">{person.body}</p>
+                  {person.image ? (
+                    <Image
+                      src={person.image}
+                      alt={person.title}
+                      width={128}
+                      height={128}
+                      sizes="64px"
+                      className="size-16 shrink-0 rounded-full border border-border bg-muted object-cover object-top"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-secondary"
+                    >
+                      <UserRound className="size-7" />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-bold text-primary">{person.title}</p>
+                    <p className="mt-1 text-sm text-secondary">{person.body}</p>
+                  </div>
                 </li>
               ))}
             </ul>

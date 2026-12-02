@@ -71,7 +71,8 @@ select lives_ok(
   $$ insert into public.site_content (key, value) values
        ('about_intro', '"Welcome."'),
        ('values', '[{"title": "Learning", "body": "Together."}]'),
-       ('team', '[{"title": "A. Fake", "body": "Provost"}]') $$,
+       ('team', '[{"title": "A. Fake", "body": "Provost"}]')
+     on conflict (key) do update set key = excluded.key, value = excluded.value $$,
   'the About page introduction, values and team are known keys'
 );
 select throws_ok(

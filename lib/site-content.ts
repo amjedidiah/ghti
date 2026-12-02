@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Json } from "@/lib/supabase/database.types";
+import { isPhotoLink, PHOTO_HOST } from "@/lib/photo-links";
 import { normalisePhone } from "@/lib/validation/application";
 
 // GHTI's own words for the public pages, edited by admins in /admin/content
@@ -9,8 +10,8 @@ import { normalisePhone } from "@/lib/validation/application";
 // is checked. Anything missing or malformed reads as null, and the page shows
 // a "Waiting for GHTI" placeholder. Pure; tested in site-content.test.ts.
 
-/** One entry in a list: a faith article, a value, or a person (name and role). */
-export type ContentItem = { title: string; body: string };
+/** One entry in a list: a faith article, a value, or a person (name, role and photo link). */
+export type ContentItem = { title: string; body: string; image?: string };
 
 type Kind = "text" | "line" | "email" | "phone" | "paragraphs" | "articles";
 type ValueOf<K extends Kind> = K extends "paragraphs"
@@ -53,6 +54,8 @@ export type ItemLabels = {
   bodyLines: number;
   /** Shown when one part is filled and the other is not. */
   incomplete: string;
+  /** Entries may carry an optional photo link (lib/photo-links.ts). */
+  photo?: boolean;
 };
 
 export const SITE_CONTENT_FIELDS = {
@@ -111,7 +114,7 @@ export const SITE_CONTENT_FIELDS = {
   team: {
     key: "team",
     label: "Our team",
-    hint: "Each officer's name (with title, e.g. Prof. or Pst.) and role, in order. On the About page.",
+    hint: `Each officer's name (with title, e.g. Prof. or Pst.) and role, in order. On the About page. A photo is optional: a site photo the developer has added (e.g. /team/provost.webp, fastest) or the link of an image already on ${PHOTO_HOST}.`,
     input: 32,
     group: "home",
     kind: "articles",
@@ -122,6 +125,7 @@ export const SITE_CONTENT_FIELDS = {
       body: "role",
       bodyLines: 1,
       incomplete: "Each person needs a name and a role.",
+      photo: true,
     },
   },
   statementOfFaith: {
@@ -232,7 +236,18 @@ const STORED: Record<Kind, z.ZodType> = {
   email: filled,
   phone: filled,
   paragraphs: z.array(filled).min(1),
-  articles: z.array(z.object({ title: filled, body: filled })).min(1),
+  // A photo link that is no longer allowed is dropped, not the whole entry.
+  articles: z
+    .array(
+      z
+        .object({ title: filled, body: filled, image: z.unknown().optional() })
+        .transform(({ title, body, image }) =>
+          typeof image === "string" && isPhotoLink(image)
+            ? { title, body, image }
+            : { title, body },
+        ),
+    )
+    .min(1),
 };
 
 /** Stored rows -> every piece of content, null where missing or malformed. */
@@ -282,14 +297,26 @@ export function parseSiteContentForm(name: SiteContentName, form: FormData): Par
   const tooLong = `Keep it under ${field.max.toLocaleString("en-NG")} characters.`;
 
   if (field.kind === "articles") {
+    const labels = itemLabels(name);
     const titles = form.getAll("title").map((value) => String(value).trim());
     const bodies = form.getAll("body").map((value) => String(value).trim());
-    const articles = titles
-      .map((title, index) => ({ title, body: bodies[index] ?? "" }))
-      .filter((article) => article.title || article.body);
-    const labels = itemLabels(name);
+    const images = form.getAll("image").map((value) => String(value).trim());
+    const articles: ContentItem[] = titles
+      .map((title, index) => {
+        const image = labels.photo ? (images[index] ?? "") : "";
+        return image
+          ? { title, body: bodies[index] ?? "", image }
+          : { title, body: bodies[index] ?? "" };
+      })
+      .filter((article) => article.title || article.body || article.image);
     if (articles.some((article) => !article.title || !article.body)) {
       return { ok: false, message: labels.incomplete };
+    }
+    if (articles.some((article) => article.image && !isPhotoLink(article.image))) {
+      return {
+        ok: false,
+        message: `A photo must be a site photo such as /team/provost.webp, or an image link starting https://${PHOTO_HOST}/wp-content/uploads/.`,
+      };
     }
     if (articles.length > MAX_ARTICLES) {
       return { ok: false, message: `Keep it to ${MAX_ARTICLES} entries or fewer.` };

@@ -73,7 +73,8 @@ function SiteContentForm({
           )}
         </Field>
       )}
-      {state.message && state.status !== "idle" && !error && (
+      {/* A single box shows its own error; a list has no one box, so its error shows here. */}
+      {state.message && state.status !== "idle" && (kind === "articles" || !error) && (
         <FormMessage status={state.status} message={state.message} />
       )}
       <SubmitButton className="sm:w-auto">Save</SubmitButton>
@@ -104,7 +105,7 @@ function ArticlesEditor({
   );
   const [nextKey, setNextKey] = useState(articles.length);
 
-  function update(index: number, part: "title" | "body", value: string) {
+  function update(index: number, part: "title" | "body" | "image", value: string) {
     setArticles((current) =>
       current.map((article, i) => (i === index ? { ...article, [part]: value } : article)),
     );
@@ -155,6 +156,18 @@ function ArticlesEditor({
                     />
                   )}
                 </Field>
+                {item.photo && (
+                  <Field id={`${id}-image`} label={`${noun} ${index + 1}: photo link (optional)`}>
+                    <TextInput
+                      id={`${id}-image`}
+                      name="image"
+                      inputMode="url"
+                      maxLength={500}
+                      value={article.image ?? ""}
+                      onChange={(event) => update(index, "image", event.target.value)}
+                    />
+                  </Field>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <IconButton
                     label={`Move ${item.noun} ${index + 1} up`}
