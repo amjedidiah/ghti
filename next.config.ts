@@ -7,7 +7,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Team photos are links to CRM's website (lib/photo-links.ts), never uploads.
+    // Served as they are: Vercel's image optimisation answered 402 Payment
+    // Required on Hobby (2 Dec 2026), and photos are already sized (public/team/
+    // holds 256px WebP). Turning it back on would be a paid feature.
+    unoptimized: true,
+    // Team photos may also link to CRM's website (lib/photo-links.ts), never uploads.
     remotePatterns: [
       {
         protocol: "https",
