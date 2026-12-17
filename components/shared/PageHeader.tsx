@@ -33,7 +33,8 @@ function PageHeader({
     <div className="border-b border-border bg-muted">
       <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         {aside ? (
-          <div className="flex items-center justify-between gap-6 sm:gap-10">
+          // Phones: the aside sits above the heading, so the text keeps the full width.
+          <div className="flex flex-col-reverse items-start gap-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
             {heading}
             <div className="shrink-0">{aside}</div>
           </div>

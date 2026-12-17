@@ -86,6 +86,7 @@ where c.year = 1 and c.semester = 1
 --               (password local-applicant-pass-123)
 --   students:   chidi.student@example.test, ngozi.student@example.test
 --               (password local-student-pass-123)
+--   lecturer:   lecturer@example.test / local-lecturer-pass-123
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -100,8 +101,10 @@ from (values
   ('00000000-0000-0000-0000-00000000ad01'::uuid, 'local-admin@example.test', 'local-admin-pass-123', 'Local Admin'),
   ('00000000-0000-0000-0000-00000000a701'::uuid, 'amaka.admitted@example.test', 'local-applicant-pass-123', 'Amaka Okafor'),
   ('00000000-0000-0000-0000-00000000a702'::uuid, 'tunde.submitted@example.test', 'local-applicant-pass-123', 'Tunde Bello'),
+  ('00000000-0000-0000-0000-00000000a703'::uuid, 'ada.draft@example.test', 'local-applicant-pass-123', 'Ada Nwosu'),
   ('00000000-0000-0000-0000-0000000005a1'::uuid, 'chidi.student@example.test', 'local-student-pass-123', 'Chidi Eze'),
-  ('00000000-0000-0000-0000-0000000005a2'::uuid, 'ngozi.student@example.test', 'local-student-pass-123', 'Ngozi Adeyemi')
+  ('00000000-0000-0000-0000-0000000005a2'::uuid, 'ngozi.student@example.test', 'local-student-pass-123', 'Ngozi Adeyemi'),
+  ('00000000-0000-0000-0000-00000000ec01'::uuid, 'lecturer@example.test', 'local-lecturer-pass-123', 'Rev. Local Lecturer')
 ) as u (id, email, password, full_name);
 
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
@@ -112,6 +115,7 @@ from auth.users u
 where u.email like '%@example.test';
 
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-00000000ad01';
+update public.profiles set role = 'lecturer' where id = '00000000-0000-0000-0000-00000000ec01';
 
 -- Two applications: one admitted (ready to enrol as a student), one submitted.
 insert into public.applications (
@@ -127,6 +131,25 @@ from (values
 cross join public.programmes p
 cross join public.terms t
 where p.slug = 'certificate-in-theology' and t.session = '2026/2027' and t.name = 'Second semester';
+
+-- The paper form's other answers for both (FAKE).
+update public.applications set
+  title = case when first_name = 'Amaka' then 'Mrs' else 'Mr' end,
+  date_of_birth = '1992-03-14', gender = case when first_name = 'Amaka' then 'female' else 'male' end,
+  nationality = 'Nigerian', marital_status = 'married', phone = '+2348030000101',
+  address = 'P.O. Box 100, Owerri', permanent_address = '12 Fake Street, Owerri, Imo State',
+  next_of_kin_name = 'Ngozi Fake', next_of_kin_relationship = 'Sister', next_of_kin_phone = '+2348030000102',
+  occupation = 'Teacher', born_again = true, born_again_when = '2008',
+  church = 'Fake Grace Assembly, Owerri', church_membership = '10 years', church_duties = 'Choir member',
+  pastor_name = 'Pastor Fake Okoro', pastor_phone = '+2348030000103',
+  education = '[{"institution": "Fake Secondary School, Owerri", "certificate": "WASSCE", "from": 2004, "to": 2010}]',
+  referees = '[{"name": "Rev. Fake One", "phone": "+2348030000104", "occupation": "Pastor"}, {"name": "Mrs Fake Two", "phone": "+2348030000105", "occupation": "Deaconess"}]',
+  pledge_given_at = now() - interval '3 days', consent_given_at = now() - interval '3 days'
+where applicant_id in ('00000000-0000-0000-0000-00000000a701', '00000000-0000-0000-0000-00000000a702');
+
+-- A draft (FAKE) with only a name, for trying the form and the e2e tests.
+insert into public.applications (applicant_id, surname, first_name, email)
+values ('00000000-0000-0000-0000-00000000a703', 'Nwosu', 'Ada', 'ada.draft@example.test');
 
 -- Two enrolled students on the Certificate, starting in the first semester
 -- (FAKE matric numbers until GHTI's format arrives, client input #18).
@@ -177,3 +200,29 @@ from (values
   ('GHTI/2026/CERT/102', 'note', 'Asked about moving to the Diploma next session. Told to apply when the intake opens.', '2026-11-17 14:30+01')
 ) as n (matric_no, kind, body, at)
 join public.students s on s.matric_no = n.matric_no;
+
+-- The local lecturer (FAKE) teaches BIB 101 in the first semester.
+update public.course_offerings o
+set lecturer_id = '00000000-0000-0000-0000-00000000ec01'
+from public.courses c, public.terms t
+where c.id = o.course_id and t.id = o.term_id
+  and c.code = 'BIB 101' and t.session = '2026/2027' and t.name = 'First semester';
+
+-- Course content (FAKE): a lesson with an unlisted video, a material and a
+-- programme schedule. The YouTube and Drive IDs are made up.
+insert into public.lessons (course_id, title, body, youtube_id, created_by)
+select c.id, 'Week 1: How the Bible came to us',
+  'Read the introduction in your study guide before the class.', 'dQw4w9WgXcQ',
+  '00000000-0000-0000-0000-00000000ec01'
+from public.courses c where c.code = 'BIB 101';
+
+insert into public.materials (course_id, lesson_id, title, drive_kind, drive_file_id, created_by)
+select c.id, l.id, 'Week 1 slides', 'presentation', '1FakeDriveFileIdForLocalTesting0001',
+  '00000000-0000-0000-0000-00000000ec01'
+from public.courses c join public.lessons l on l.course_id = c.id
+where c.code = 'BIB 101';
+
+insert into public.lecture_schedules (programme_id, term_id, title, drive_kind, drive_file_id)
+select p.id, t.id, 'Lecture timetable', 'document', '1FakeDriveFileIdForLocalTesting0002'
+from public.programmes p, public.terms t
+where p.slug = 'certificate-in-theology' and t.session = '2026/2027' and t.name = 'First semester';

@@ -7,6 +7,9 @@ const ADMIN_LINKS = [
   { href: "/admin/academics", label: "Academics" },
   { href: "/admin/offerings", label: "Offerings" },
   { href: "/admin/grades", label: "Grades" },
+  { href: "/admin/exports", label: "Exports" },
+  { href: "/admin/content", label: "Site content" },
+  { href: "/admin/users", label: "Staff" },
 ] as const;
 
 /** Admin area chrome: a sub-navigation bar under the site header. Access is checked per page. */

@@ -3,6 +3,11 @@ import { describe, expect, test } from "bun:test";
 
 import ApplicationDecision, { applicationDecisionSubject } from "@/emails/ApplicationDecision";
 import ApplicationSubmitted from "@/emails/ApplicationSubmitted";
+import ChangeRequestReceived from "@/emails/ChangeRequestReceived";
+import ContactMessage from "@/emails/ContactMessage";
+import ContactReceipt from "@/emails/ContactReceipt";
+import GradesReturned from "@/emails/GradesReturned";
+import GradesSubmitted from "@/emails/GradesSubmitted";
 import ResultsPublished, { resultsPublishedSubject } from "@/emails/ResultsPublished";
 import StudentWelcome from "@/emails/StudentWelcome";
 
@@ -61,5 +66,66 @@ describe("email templates", () => {
   test("a missing name falls back to a greeting", async () => {
     const { text: plain } = await text(<ResultsPublished name="" term="Term" siteUrl={siteUrl} />);
     expect(plain).toContain("Dear student");
+  });
+
+  test("the office copy carries the whole message and how to reach the sender", async () => {
+    const { text: plain } = await text(
+      <ContactMessage
+        name="Ada Obi"
+        email="ada@example.test"
+        phone="0803 123 4567"
+        message="When does the next intake start?"
+      />,
+    );
+    expect(plain).toContain("Ada Obi");
+    expect(plain).toContain("ada@example.test");
+    expect(plain).toContain("0803 123 4567");
+    expect(plain).toContain("When does the next intake start?");
+  });
+
+  test("the sender's receipt never repeats what they wrote", async () => {
+    const { text: plain } = await text(<ContactReceipt name="Ada" siteUrl={siteUrl} />);
+    expect(plain).toContain("Dear Ada");
+    expect(plain).not.toContain("intake");
+  });
+
+  test("the office hears how many grades wait for approval, with no names or scores", async () => {
+    const { html, text: plain } = await text(
+      <GradesSubmitted
+        lecturer="Rev. Okoro"
+        course="BIB 101: Old Testament Survey"
+        term="First semester, 2026/2027"
+        count={2}
+        offeringId="o1"
+        siteUrl={siteUrl}
+      />,
+    );
+    expect(plain).toContain("Rev. Okoro has submitted 2 grades");
+    expect(html).toContain(`${siteUrl}/admin/grades/o1`);
+  });
+
+  test("a returned sheet carries the office's note and links to the lecturer's sheet", async () => {
+    const { html, text: plain } = await text(
+      <GradesReturned
+        name="Rev. Okoro"
+        course="BIB 101: Old Testament Survey"
+        term="First semester, 2026/2027"
+        note="GHTI/002's exam looks low."
+        count={1}
+        offeringId="o1"
+        siteUrl={siteUrl}
+      />,
+    );
+    expect(plain).toContain("returned 1 grade");
+    expect(plain).toContain("GHTI/002's exam looks low.");
+    expect(html).toContain(`${siteUrl}/teach/o1/grades`);
+  });
+
+  test("the office hears of a change request, with a link and no personal details", async () => {
+    const { html, text: plain } = await text(
+      <ChangeRequestReceived studentId="s1" siteUrl={siteUrl} />,
+    );
+    expect(html).toContain(`${siteUrl}/admin/students/s1`);
+    expect(plain).toContain("asked for a correction to their record");
   });
 });

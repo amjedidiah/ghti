@@ -38,100 +38,136 @@ export type Database = {
         Row: {
           address: string | null
           applicant_id: string
+          born_again: boolean | null
+          born_again_when: string | null
+          church: string | null
+          church_duties: string | null
+          church_membership: string | null
           consent_given_at: string | null
           created_at: string
-          crm_branch: string | null
           date_of_birth: string | null
           decided_at: string | null
           decision_note: string | null
           education: Json
           email: string | null
+          employer: string | null
           first_name: string | null
           gender: string | null
           id: string
           intake_term_id: string | null
+          marital_status: Database["public"]["Enums"]["marital_status"] | null
           nationality: string | null
+          nature_of_work: string | null
+          next_of_kin_address: string | null
+          next_of_kin_email: string | null
           next_of_kin_name: string | null
+          next_of_kin_occupation: string | null
           next_of_kin_phone: string | null
           next_of_kin_relationship: string | null
+          occupation: string | null
           other_names: string | null
+          pastor_name: string | null
+          pastor_phone: string | null
+          permanent_address: string | null
           phone: string | null
+          pledge_given_at: string | null
           programme_id: string | null
-          referee_email: string | null
-          referee_name: string | null
-          referee_phone: string | null
-          referee_position: string | null
+          referees: Json
           reviewed_by: string | null
-          state_of_origin: string | null
           status: Database["public"]["Enums"]["application_status"]
           submitted_at: string | null
           surname: string | null
+          title: string | null
           updated_at: string
         }
         Insert: {
           address?: string | null
           applicant_id?: string
+          born_again?: boolean | null
+          born_again_when?: string | null
+          church?: string | null
+          church_duties?: string | null
+          church_membership?: string | null
           consent_given_at?: string | null
           created_at?: string
-          crm_branch?: string | null
           date_of_birth?: string | null
           decided_at?: string | null
           decision_note?: string | null
           education?: Json
           email?: string | null
+          employer?: string | null
           first_name?: string | null
           gender?: string | null
           id?: string
           intake_term_id?: string | null
+          marital_status?: Database["public"]["Enums"]["marital_status"] | null
           nationality?: string | null
+          nature_of_work?: string | null
+          next_of_kin_address?: string | null
+          next_of_kin_email?: string | null
           next_of_kin_name?: string | null
+          next_of_kin_occupation?: string | null
           next_of_kin_phone?: string | null
           next_of_kin_relationship?: string | null
+          occupation?: string | null
           other_names?: string | null
+          pastor_name?: string | null
+          pastor_phone?: string | null
+          permanent_address?: string | null
           phone?: string | null
+          pledge_given_at?: string | null
           programme_id?: string | null
-          referee_email?: string | null
-          referee_name?: string | null
-          referee_phone?: string | null
-          referee_position?: string | null
+          referees?: Json
           reviewed_by?: string | null
-          state_of_origin?: string | null
           status?: Database["public"]["Enums"]["application_status"]
           submitted_at?: string | null
           surname?: string | null
+          title?: string | null
           updated_at?: string
         }
         Update: {
           address?: string | null
           applicant_id?: string
+          born_again?: boolean | null
+          born_again_when?: string | null
+          church?: string | null
+          church_duties?: string | null
+          church_membership?: string | null
           consent_given_at?: string | null
           created_at?: string
-          crm_branch?: string | null
           date_of_birth?: string | null
           decided_at?: string | null
           decision_note?: string | null
           education?: Json
           email?: string | null
+          employer?: string | null
           first_name?: string | null
           gender?: string | null
           id?: string
           intake_term_id?: string | null
+          marital_status?: Database["public"]["Enums"]["marital_status"] | null
           nationality?: string | null
+          nature_of_work?: string | null
+          next_of_kin_address?: string | null
+          next_of_kin_email?: string | null
           next_of_kin_name?: string | null
+          next_of_kin_occupation?: string | null
           next_of_kin_phone?: string | null
           next_of_kin_relationship?: string | null
+          occupation?: string | null
           other_names?: string | null
+          pastor_name?: string | null
+          pastor_phone?: string | null
+          permanent_address?: string | null
           phone?: string | null
+          pledge_given_at?: string | null
           programme_id?: string | null
-          referee_email?: string | null
-          referee_name?: string | null
-          referee_phone?: string | null
-          referee_position?: string | null
+          referees?: Json
           reviewed_by?: string | null
-          state_of_origin?: string | null
           status?: Database["public"]["Enums"]["application_status"]
           submitted_at?: string | null
           surname?: string | null
+          title?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -164,6 +200,69 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      change_requests: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: Database["public"]["Enums"]["change_request_status"]
+          student_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: Database["public"]["Enums"]["change_request_status"]
+          student_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: Database["public"]["Enums"]["change_request_status"]
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_requests_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "change_requests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contact_sends: {
+        Row: {
+          created_at: string
+          id: number
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+        }
+        Update: {
+          created_at?: string
+          id?: never
+        }
+        Relationships: []
       }
       course_offerings: {
         Row: {
@@ -305,6 +404,7 @@ export type Database = {
           owner_id: string
           size_bytes: number
           storage_path: string
+          uploaded_by: string | null
         }
         Insert: {
           application_id?: string | null
@@ -316,6 +416,7 @@ export type Database = {
           owner_id?: string
           size_bytes: number
           storage_path: string
+          uploaded_by?: string | null
         }
         Update: {
           application_id?: string | null
@@ -327,6 +428,7 @@ export type Database = {
           owner_id?: string
           size_bytes?: number
           storage_path?: string
+          uploaded_by?: string | null
         }
         Relationships: [
           {
@@ -339,6 +441,48 @@ export type Database = {
           {
             foreignKeyName: "documents_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      export_log: {
+        Row: {
+          exported_at: string
+          exported_by: string | null
+          filters: Json
+          id: number
+          kind: Database["public"]["Enums"]["export_kind"]
+          row_count: number
+        }
+        Insert: {
+          exported_at?: string
+          exported_by?: string | null
+          filters?: Json
+          id?: never
+          kind: Database["public"]["Enums"]["export_kind"]
+          row_count: number
+        }
+        Update: {
+          exported_at?: string
+          exported_by?: string | null
+          filters?: Json
+          id?: never
+          kind?: Database["public"]["Enums"]["export_kind"]
+          row_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "export_log_exported_by_fkey"
+            columns: ["exported_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -386,6 +530,48 @@ export type Database = {
             columns: ["grade_id"]
             isOneToOne: false
             referencedRelation: "grades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      grade_returns: {
+        Row: {
+          grades_returned: number
+          id: number
+          note: string
+          offering_id: string
+          returned_at: string
+          returned_by: string | null
+        }
+        Insert: {
+          grades_returned: number
+          id?: never
+          note: string
+          offering_id: string
+          returned_at?: string
+          returned_by?: string | null
+        }
+        Update: {
+          grades_returned?: number
+          id?: never
+          note?: string
+          offering_id?: string
+          returned_at?: string
+          returned_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grade_returns_offering_id_fkey"
+            columns: ["offering_id"]
+            isOneToOne: false
+            referencedRelation: "course_offerings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grade_returns_returned_by_fkey"
+            columns: ["returned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -486,6 +672,176 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      lecture_schedules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          drive_file_id: string
+          drive_kind: Database["public"]["Enums"]["drive_kind"]
+          id: string
+          programme_id: string
+          term_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          drive_file_id: string
+          drive_kind: Database["public"]["Enums"]["drive_kind"]
+          id?: string
+          programme_id: string
+          term_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          drive_file_id?: string
+          drive_kind?: Database["public"]["Enums"]["drive_kind"]
+          id?: string
+          programme_id?: string
+          term_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lecture_schedules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lecture_schedules_programme_id_fkey"
+            columns: ["programme_id"]
+            isOneToOne: false
+            referencedRelation: "programmes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lecture_schedules_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lessons: {
+        Row: {
+          body: string
+          course_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          position: number
+          title: string
+          updated_at: string
+          youtube_id: string | null
+        }
+        Insert: {
+          body?: string
+          course_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          position?: number
+          title: string
+          updated_at?: string
+          youtube_id?: string | null
+        }
+        Update: {
+          body?: string
+          course_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          position?: number
+          title?: string
+          updated_at?: string
+          youtube_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      materials: {
+        Row: {
+          course_id: string
+          created_at: string
+          created_by: string | null
+          drive_file_id: string
+          drive_kind: Database["public"]["Enums"]["drive_kind"]
+          id: string
+          lesson_id: string | null
+          position: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          created_by?: string | null
+          drive_file_id: string
+          drive_kind: Database["public"]["Enums"]["drive_kind"]
+          id?: string
+          lesson_id?: string | null
+          position?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          created_by?: string | null
+          drive_file_id?: string
+          drive_kind?: Database["public"]["Enums"]["drive_kind"]
+          id?: string
+          lesson_id?: string | null
+          position?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "materials_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "materials_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "materials_lesson_fkey"
+            columns: ["lesson_id", "course_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id", "course_id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -690,6 +1046,35 @@ export type Database = {
           },
         ]
       }
+      site_content: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_content_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           application_id: string | null
@@ -790,6 +1175,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_by_email: {
+        Args: { p_email: string }
+        Returns: {
+          confirmed: boolean
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
       account_emails: {
         Args: { p_user_ids: string[] }
         Returns: {
@@ -827,6 +1220,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_contact_send: { Args: { p_daily_limit: number }; Returns: boolean }
+      class_list: {
+        Args: { p_offering_id: string }
+        Returns: {
+          full_name: string
+          grade_status: Database["public"]["Enums"]["grade_status"]
+          matric_no: string
+          registration_id: string
+        }[]
+      }
       current_app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
@@ -840,34 +1243,46 @@ export type Database = {
         Returns: {
           address: string | null
           applicant_id: string
+          born_again: boolean | null
+          born_again_when: string | null
+          church: string | null
+          church_duties: string | null
+          church_membership: string | null
           consent_given_at: string | null
           created_at: string
-          crm_branch: string | null
           date_of_birth: string | null
           decided_at: string | null
           decision_note: string | null
           education: Json
           email: string | null
+          employer: string | null
           first_name: string | null
           gender: string | null
           id: string
           intake_term_id: string | null
+          marital_status: Database["public"]["Enums"]["marital_status"] | null
           nationality: string | null
+          nature_of_work: string | null
+          next_of_kin_address: string | null
+          next_of_kin_email: string | null
           next_of_kin_name: string | null
+          next_of_kin_occupation: string | null
           next_of_kin_phone: string | null
           next_of_kin_relationship: string | null
+          occupation: string | null
           other_names: string | null
+          pastor_name: string | null
+          pastor_phone: string | null
+          permanent_address: string | null
           phone: string | null
+          pledge_given_at: string | null
           programme_id: string | null
-          referee_email: string | null
-          referee_name: string | null
-          referee_phone: string | null
-          referee_position: string | null
+          referees: Json
           reviewed_by: string | null
-          state_of_origin: string | null
           status: Database["public"]["Enums"]["application_status"]
           submitted_at: string | null
           surname: string | null
+          title: string | null
           updated_at: string
         }
         SetofOptions: {
@@ -901,6 +1316,29 @@ export type Database = {
         }
       }
       is_admin: { Args: never; Returns: boolean }
+      resolve_change_request: {
+        Args: { p_note: string; p_request_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: Database["public"]["Enums"]["change_request_status"]
+          student_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "change_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      return_grades: {
+        Args: { p_note: string; p_offering_id: string }
+        Returns: number
+      }
       search_students: {
         Args: {
           p_entry_term_id?: string
@@ -922,6 +1360,26 @@ export type Database = {
           status: Database["public"]["Enums"]["student_status"]
           total_count: number
         }[]
+      }
+      set_staff_role: {
+        Args: {
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_user_id: string
+        }
+        Returns: {
+          created_at: string
+          full_name: string
+          id: string
+          phone: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_student_status: {
         Args: {
@@ -946,39 +1404,63 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      staff_accounts: {
+        Args: never
+        Returns: {
+          confirmed_at: string
+          email: string
+          full_name: string
+          id: string
+          invited_at: string
+          last_sign_in_at: string
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
       start_review: {
         Args: { p_application_id: string }
         Returns: {
           address: string | null
           applicant_id: string
+          born_again: boolean | null
+          born_again_when: string | null
+          church: string | null
+          church_duties: string | null
+          church_membership: string | null
           consent_given_at: string | null
           created_at: string
-          crm_branch: string | null
           date_of_birth: string | null
           decided_at: string | null
           decision_note: string | null
           education: Json
           email: string | null
+          employer: string | null
           first_name: string | null
           gender: string | null
           id: string
           intake_term_id: string | null
+          marital_status: Database["public"]["Enums"]["marital_status"] | null
           nationality: string | null
+          nature_of_work: string | null
+          next_of_kin_address: string | null
+          next_of_kin_email: string | null
           next_of_kin_name: string | null
+          next_of_kin_occupation: string | null
           next_of_kin_phone: string | null
           next_of_kin_relationship: string | null
+          occupation: string | null
           other_names: string | null
+          pastor_name: string | null
+          pastor_phone: string | null
+          permanent_address: string | null
           phone: string | null
+          pledge_given_at: string | null
           programme_id: string | null
-          referee_email: string | null
-          referee_name: string | null
-          referee_phone: string | null
-          referee_position: string | null
+          referees: Json
           reviewed_by: string | null
-          state_of_origin: string | null
           status: Database["public"]["Enums"]["application_status"]
           submitted_at: string | null
           surname: string | null
+          title: string | null
           updated_at: string
         }
         SetofOptions: {
@@ -993,34 +1475,46 @@ export type Database = {
         Returns: {
           address: string | null
           applicant_id: string
+          born_again: boolean | null
+          born_again_when: string | null
+          church: string | null
+          church_duties: string | null
+          church_membership: string | null
           consent_given_at: string | null
           created_at: string
-          crm_branch: string | null
           date_of_birth: string | null
           decided_at: string | null
           decision_note: string | null
           education: Json
           email: string | null
+          employer: string | null
           first_name: string | null
           gender: string | null
           id: string
           intake_term_id: string | null
+          marital_status: Database["public"]["Enums"]["marital_status"] | null
           nationality: string | null
+          nature_of_work: string | null
+          next_of_kin_address: string | null
+          next_of_kin_email: string | null
           next_of_kin_name: string | null
+          next_of_kin_occupation: string | null
           next_of_kin_phone: string | null
           next_of_kin_relationship: string | null
+          occupation: string | null
           other_names: string | null
+          pastor_name: string | null
+          pastor_phone: string | null
+          permanent_address: string | null
           phone: string | null
+          pledge_given_at: string | null
           programme_id: string | null
-          referee_email: string | null
-          referee_name: string | null
-          referee_phone: string | null
-          referee_position: string | null
+          referees: Json
           reviewed_by: string | null
-          state_of_origin: string | null
           status: Database["public"]["Enums"]["application_status"]
           submitted_at: string | null
           surname: string | null
+          title: string | null
           updated_at: string
         }
         SetofOptions: {
@@ -1040,11 +1534,26 @@ export type Database = {
         | "admitted"
         | "rejected"
         | "withdrawn"
-      document_kind: "transcript" | "id_card" | "photo" | "other"
+      change_request_status: "open" | "resolved"
+      document_kind:
+        | "transcript"
+        | "id_card"
+        | "photo"
+        | "other"
+        | "endorsement"
+        | "payment_proof"
+      drive_kind: "file" | "document" | "presentation" | "spreadsheet"
+      export_kind: "applications" | "students" | "results"
       grade_status: "draft" | "submitted" | "published"
+      marital_status:
+        | "unmarried"
+        | "married"
+        | "divorced"
+        | "separated"
+        | "widowed"
       programme_level: "certificate" | "diploma" | "postgraduate_diploma"
       programme_status: "draft" | "published" | "archived"
-      record_note_kind: "note" | "status_change"
+      record_note_kind: "note" | "status_change" | "change_request"
       student_status: "active" | "deferred" | "withdrawn" | "graduated"
     }
     CompositeTypes: {
@@ -1185,11 +1694,28 @@ export const Constants = {
         "rejected",
         "withdrawn",
       ],
-      document_kind: ["transcript", "id_card", "photo", "other"],
+      change_request_status: ["open", "resolved"],
+      document_kind: [
+        "transcript",
+        "id_card",
+        "photo",
+        "other",
+        "endorsement",
+        "payment_proof",
+      ],
+      drive_kind: ["file", "document", "presentation", "spreadsheet"],
+      export_kind: ["applications", "students", "results"],
       grade_status: ["draft", "submitted", "published"],
+      marital_status: [
+        "unmarried",
+        "married",
+        "divorced",
+        "separated",
+        "widowed",
+      ],
       programme_level: ["certificate", "diploma", "postgraduate_diploma"],
       programme_status: ["draft", "published", "archived"],
-      record_note_kind: ["note", "status_change"],
+      record_note_kind: ["note", "status_change", "change_request"],
       student_status: ["active", "deferred", "withdrawn", "graduated"],
     },
   },

@@ -12,15 +12,16 @@ export const ROLE_HOME: Record<AppRole, string> = {
 
 export const SIGN_IN_PATH = "/sign-in";
 
-/** Areas only one role may enter. `/teach` joins in Stage 3. */
+/** Areas only one role may enter. */
 const ROLE_AREAS: { prefix: string; role: AppRole; except?: string[] }[] = [
   { prefix: "/apply", role: "applicant", except: ["/apply/register"] },
   { prefix: "/portal", role: "student" },
+  { prefix: "/teach", role: "lecturer" },
   { prefix: "/admin", role: "admin" },
 ];
 
-/** Pages for any signed-in user. */
-const SIGNED_IN_PAGES = ["/reset-password"];
+/** Pages for any signed-in user (each also covers its sub-paths). */
+const SIGNED_IN_PAGES = ["/reset-password", "/materials"];
 
 /** Pages that make no sense once signed in; send the user to their home instead. */
 const GUEST_PAGES = [SIGN_IN_PATH, "/apply/register", "/forgot-password"];

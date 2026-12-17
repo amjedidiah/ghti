@@ -191,8 +191,8 @@ The [Architecture Reference](#architecture-reference) below holds the full data 
 
 #### 2.6. Finishing the tricycle
 
-- [ ] Contact form on `/contact`: Server Action + Zod; sends to the office inbox and a confirmation to the sender; rate limited.
-- [ ] Scheduled job: delete documents of rejected applicants after the agreed period.
+- [x] Contact form on `/contact`: Server Action + Zod; sends to the office inbox and a confirmation to the sender; rate limited. _(Done 20 Nov 2026. Goes to `EMAIL_TO`, the developer's inbox until GHTI names the office address (client input #10); replies go straight to the sender. The sender's confirmation repeats none of their text, so the form cannot be used to send our emails with someone else's words. A honeypot field turns away simple bots. Rate limits: Vercel Hobby allows only one rate-limit rule, so `/contact` joins the auth forms' rule (30 POSTs a minute per IP), and `claim_contact_send()` caps the form at 30 messages a UTC day in total (`CONTACT_DAILY_LIMIT`), so spam can never use up the Resend quota that sign-up emails need.)_
+- [x] Scheduled job: delete documents of rejected applicants after the agreed period. _(Built 20 Nov 2026, switched off: `/api/cron/cleanup-documents` runs daily at 05:30 UTC and deletes the files and rows of documents on applications rejected more than `REJECTED_DOCUMENTS_KEEP_DAYS` ago (`lib/retention.ts`), up to 100 a run; the application stays. The period is `null` until GHTI decides (client input #19), and while it is null the job deletes nothing. Tested end to end on the local stack. Uses `SUPABASE_SECRET_KEY`, now in Vercel (Production only).)_
 - [x] Seed script covers the whole stage: one programme of each level, a term, two courses, an admin, two students with grades. _(Plus notes on both students' files, 20 Nov 2026.)_
 - [ ] **Milestone: one term's results published** to students online (pilot).
 
@@ -202,47 +202,47 @@ The [Architecture Reference](#architecture-reference) below holds the full data 
 
 #### 3.1. Staff
 
-- [ ] Staff accounts (lecturer, admin) invited by an admin, never self-registered; invitation email.
-- [ ] `/admin/users`: users and roles.
-- [ ] Assign lecturers to offerings; "lecturer assigned" email.
-- [ ] `proxy.ts` guards `/teach`. Lecturers write content and `draft`/`submitted` grades only for their own offerings; RLS + pgTAP tests for the lecturer role on every table it touches.
+- [x] Staff accounts (lecturer, admin) invited by an admin, never self-registered; invitation email. _(Done 20 Nov 2026: "Invite staff" on `/admin/users` sends Supabase's branded invitation (the link lands on "choose a password"); an applicant's or student's email is refused, not converted; pending invitations can be resent. Uses `SUPABASE_SECRET_KEY` (Production only), after `requireRole("admin")`. `bun run admin:create` still works for the very first admin.)_
+- [x] `/admin/users`: users and roles. _(Done 20 Nov 2026 as the staff list: name, email, role, invited or last signed in; make lecturer/admin or remove staff access through `set_staff_role()`, which refuses your own role and the last admin. `staff_accounts()`, `account_by_email()` and `set_staff_role()` are admin-only, 16 pgTAP tests. Applicants and students are managed from their own pages, not here.)_
+- [x] Assign lecturers to offerings; "lecturer assigned" email. _(Done 20 Nov 2026: a "Lecturer" panel on each class list (`/admin/offerings/[termId]/[offeringId]`); the term's offerings show who teaches what; the newly assigned lecturer is emailed. The database accepts only lecturer accounts, and someone who stops being a lecturer is unassigned.)_
+- [x] `proxy.ts` guards `/teach`. Lecturers write content and `draft`/`submitted` grades only for their own offerings; RLS + pgTAP tests for the lecturer role on every table it touches. _(20 Nov 2026: `/teach` lists the lecturer's courses by term, each with an overview and class list. Lecturer RLS on offerings, courses, registrations and grades (draft and submitted only) through `SECURITY DEFINER` helpers in a non-API `private` schema, which avoids policy recursion; lecturers see students' names and matric numbers only, through `class_list()`. 23 pgTAP tests. Lessons and materials (3.2) and grade returns (3.3) have lecturer policies and tests too, so every table lecturers touch is covered.)_
 
 #### 3.2. Course content
 
-- [ ] `lessons`, `materials`, `lecture_schedules` tables + RLS + pgTAP tests (students read content only for offerings they are registered on).
-- [ ] `lib/links.ts` with Bun tests: extract the ID from YouTube (`youtu.be/…`, `watch?v=…`, `/live/…`) and Drive (`drive.google.com/file/d/…`, `open?id=…`, Docs/Slides URLs) links; reject anything it can't parse.
-- [ ] `/teach` (my courses this term) and `/teach/[offering]/content`: paste a link, preview, save. Help panel: upload to YouTube as _Unlisted_; upload to the ministry Drive with sharing set to _Anyone with the link → Viewer_.
-- [ ] `/materials/[id]` and `/schedules/[id]`: check access, then redirect to Drive. Never render raw Drive links.
-- [ ] `LessonPlayer` (privacy-enhanced `youtube-nocookie.com` embed) and `MaterialList` (icon by kind, title, "Open").
-- [ ] `/portal/courses/[offering]` and `/portal/schedules`; lecture schedules on programme pages.
+- [x] `lessons`, `materials`, `lecture_schedules` tables + RLS + pgTAP tests (students read content only for offerings they are registered on). _(Done 20 Nov 2026, `20261120053409_course_content.sql`: lessons and materials belong to the course and carry over terms (students of any offering of the course read them; its lecturers and admins write them); only YouTube and Drive IDs are stored, checked by format; a material's lesson must be in the same course, and deleting a lesson keeps its materials. Schedules are public for published programmes and written by admins. 21 pgTAP tests.)_
+- [x] `lib/links.ts` with Bun tests: extract the ID from YouTube (`youtu.be/…`, `watch?v=…`, `/live/…`) and Drive (`drive.google.com/file/d/…`, `open?id=…`, Docs/Slides URLs) links; reject anything it can't parse. _(Done 20 Nov 2026, 41 tests: also `/embed/`, `/shorts/`, links without "https://", `/u/0/` Drive links and Sheets; refuses folders, look-alike domains and other schemes. `youTubeEmbedUrl()` and `driveViewUrl()` rebuild links from stored IDs.)_
+- [x] `/teach` (my courses this term) and `/teach/[offering]/content`: paste a link, preview, save. Help panel: upload to YouTube as _Unlisted_; upload to the ministry Drive with sharing set to _Anyone with the link → Viewer_. _(Done 20 Nov 2026: `components/content/CourseContentEditor` (add, edit, reorder, two-step delete; the pasted YouTube link previews before saving), also at `/admin/offerings/[termId]/[offeringId]/content` for courses without a lecturer.)_
+- [x] `/materials/[id]` and `/schedules/[id]`: check access, then redirect to Drive. Never render raw Drive links. _(Both read through RLS; materials need sign-in, schedules are public for published programmes. Pages carry only these redirect links, never Drive URLs or IDs for students.)_
+- [x] `LessonPlayer` (privacy-enhanced `youtube-nocookie.com` embed) and `MaterialList` (icon by kind, title, "Open"). _(Captions on by default where the video has them.)_
+- [x] `/portal/courses/[offering]` and `/portal/schedules`; lecture schedules on programme pages. _(Done 20 Nov 2026: portal Courses and Schedules tabs; admins add and delete schedules on the programme's admin page.)_
 
 #### 3.3. Grade workflow
 
-- [ ] `/teach/[offering]/students` and `/teach/[offering]/grades`: spreadsheet-style entry (CA, exam; total and letter from `grading_scale`). Save as draft, then **Submit for approval**.
-- [ ] Optional CSV import of scores, with a preview of what will change.
-- [ ] `/admin/grades` becomes approve and publish per offering. Lecturers cannot edit `published` grades.
+- [x] `/teach/[offering]/students` and `/teach/[offering]/grades`: spreadsheet-style entry (CA, exam; total and letter from `grading_scale`). Save as draft, then **Submit for approval**. _(Done 20 Nov 2026: one `GradeSheetForm` for admins and lecturers (`components/grades/`); lecturers see submitted and published grades read-only, and only complete grades are submitted (a database check). Submitting emails the office (`EMAIL_TO`) a count, no names or scores.)_
+- [x] Optional CSV import of scores, with a preview of what will change. _(Both sheets: columns `matric`, `ca`, `exam` in any order (headers are matched loosely, other columns ignored; `;` files read too); the preview lists changes, matric numbers not on the class, bad scores, repeats and locked grades. "Fill in" only fills the sheet; nothing saves until Save. "Download this class as a CSV" gives matric numbers and current scores, no names (`lib/grade-import.ts`, tested).)_
+- [x] `/admin/grades` becomes approve and publish per offering. Lecturers cannot edit `published` grades. _(Done 20 Nov 2026, `20261120100550_grade_workflow.sql`: the term list shows "N to approve"; the sheet's "Save and publish" publishes submitted grades, or **Return to the lecturer** sends them back to draft with a note (`return_grades()`, kept in `grade_returns`, emailed to the lecturer and shown on both sheets until they submit again). The admin overview tile is now "Grades awaiting approval". 16 pgTAP tests.)_
 
 #### 3.4. Awards, transcripts and verification
 
 - [ ] `awards` table + RLS + pgTAP tests. Only admins issue awards.
-- [ ] PDFs generated **on demand** with `@react-pdf/renderer`. Nothing stored, so storage cost stays at zero.
+- [x] PDFs generated **on demand** with `@react-pdf/renderer`. Nothing stored, so storage cost stays at zero. _(20 Nov 2026: `components/pdf/`, fonts from `assets/fonts`, crest as `assets/images/ghti-crest.png` because react-pdf images cannot be SVG. Text drawn through react-pdf's `render` callback comes out invisible with the embedded fonts, so there are no "Page x of y" numbers.)_
 - [ ] Award certificate: logo, name, programme, level, date, serial, signatories, QR code linking to `/verify/[id]`.
-- [ ] Unofficial transcript: all published grades, GPA per term, CGPA, "Unofficial" watermark; downloadable from `/portal/history`.
+- [x] Unofficial transcript: all published grades, GPA per term, CGPA, "Unofficial" watermark; downloadable from `/portal/history`. _(Done 20 Nov 2026: `/portal/transcript` (students only, their own published grades through RLS); A4 with the crest, student details, a table per term with its GPA, CGPA and credit units, a diagonal watermark and a footer saying it is not an official record. File name `ghti-transcript-<date>.pdf`, no name in it (`lib/transcript.ts`, tested).)_
 - [ ] `/verify/[id]` shows valid or revoked, name, award and date. No other personal data.
 - [ ] `/admin/awards` and `/portal/awards`.
 
 #### 3.5. Admin and applicant polish
 
-- [ ] `site_content` table + RLS + pgTAP tests; `/admin/content` so vision, history, Statement of Faith and contact details can change without a developer (moves the Stage 1 text into the database). Built in our own admin, not with a headless CMS: see "Content management: when to revisit Payload CMS" under Post-MVP Ideas.
-- [ ] `/admin` overview: applications pending, students by programme, grades awaiting approval.
-- [ ] CSV exports for applications, students, results.
-- [ ] Admins upload documents on a student's behalf.
-- [ ] Students request biodata corrections through a "Request a change" form that lands in the admin log.
-- [ ] `StepForm`: the application becomes a multi-step form with progress indicator and **autosave** on every step.
+- [x] `site_content` table + RLS + pgTAP tests; `/admin/content` so the mission, history, Statement of Faith and contact details can change without a developer (moves the Stage 1 text into the database). Built in our own admin, not with a headless CMS: see "Content management: when to revisit Payload CMS" under Post-MVP Ideas. _(Done 20 Nov 2026, `20261120135916_site_content.sql`: one row per piece of text (welcome, mission, history, Statement of Faith articles, office address, phone, email, map, office hours, application fee, data controller, privacy email); anyone reads, admins write, a trigger stamps who and when; 13 pgTAP tests. `/admin/content` has a form per piece, grouped, with an articles editor; saving refreshes the cached public pages at once, and an empty answer brings back the "Waiting for GHTI" placeholder. `lib/content.ts` and the contact slots in `lib/site.ts` are gone.. 2 Dec 2026, `20261202151701_about_page_content.sql`: three more keys from GHTI's "About Us" text, `about_intro`, `values` and `team` (the last two reuse the articles editor with their own labels); the history is shown as "Our motivation". The text was first entered only in the cloud; at the user's request it is now also in `20261202163218_site_content_about_text.sql`, so no reset loses it. Team entries take an optional photo: a file in `public/team/` or a link to an image on crm-world.org.ng (`lib/photo-links.ts`), shown through `next/image`; no upload feature. The provost's photo is served from `public/team/` because crm-world.org.ng took 7 to 14 seconds to send it (`20261202163900_site_content_team_photo_local.sql`).)_
+- [x] `/admin` overview: applications pending, students by programme, grades awaiting approval. _(Done 20 Nov 2026: "Students and results" tiles for active students by programme, grades awaiting approval (submitted by lecturers since step 3.3, with drafts counted beside them) and results emails still to send, per term (`lib/admin-overview.ts`, tested).)_
+- [x] CSV exports for applications, students, results. _(Done 20 Nov 2026: `/admin/exports`. Built on request and never stored; every download is written to `export_log` first (who, which export, filters, rows, when; append-only, admins only, 10 pgTAP tests) and listed on the page, for accountability under the NDPA. File names carry the kind and date, never a name; URLs carry statuses and ids only. Cells that could run as spreadsheet formulas are neutralised, and Nigerian phone numbers export as 0803 123 4567 (`lib/csv.ts`, `lib/exports.ts`, tested). Results export published grades unless the admin includes drafts.)_
+- [x] Admins upload documents on a student's behalf. _(Done 20 Nov 2026, `20261120141534_student_records.sql`: the student file's Documents panel lists documents added to the file and those from the application; admins add one (certificates, ID, photo or other) to `{student}/records/` in the same private bucket and may remove only those; each addition or removal is noted on the file by kind, never by file name. Opening still goes through the logged `/admin/documents/[id]`. `DocumentUpload` now takes its record and remove actions and path as props, shared by applicants and admins.)_
+- [x] Students request biodata corrections through a "Request a change" form that lands in the admin log. _(Done 20 Nov 2026: `/portal/record` has the form and the student's requests with their outcome (at most 3 waiting); the office is emailed a link (no name or request text); the student file lists them, and `resolve_change_request()` resolves one with a note and writes both to the file's notes (kind "Change request") in one transaction. Overview tile "Open change requests" opens the longest-waiting. 25 pgTAP tests.)_
+- [x] `StepForm`: the application becomes a multi-step form with progress indicator and **autosave** on every step. _(Done 20 Nov 2026, with GHTI's paper "Application for Admission" (received 20 Nov): the form asks the paper form's questions in 9 steps (programme; about you; addresses and next of kin; work; faith and church; education; two referees; documents; review with the pledge), `20261120105238_application_paper_form.sql` (new answers, two referees, education years, pledge; state of origin dropped; `submit_application()` requires the same answers). `components/forms/Stepper.tsx`; Next checks the step, every move saves the draft, `?step=` keeps the place (browser Back works), and a refused submit opens the first step with a problem. Certificates up to 5 files; photo required; pastor's endorsement and proof of payment optional.)_
 
 #### 3.6. Launch
 
-- [ ] Open Graph images and a sitemap.
+- [x] Open Graph images and a sitemap. _(Share image with the crest since 20 Nov 2026; `/sitemap.xml` lists the public pages and published programmes, `/robots.txt` keeps signed-in areas, account pages and API routes out, and asks crawlers to skip preview deployments entirely (`lib/seo.ts`, tested).)_
 - [ ] Accessibility pass (keyboard, contrast, form errors, captions where available).
 - [ ] **Staff training** (the spec's "Admin Dashboard Training"): a one-page handbook each for admins and lecturers, with screenshots, plus a live walkthrough session.
 - [ ] **Milestone: full launch.**
@@ -295,7 +295,7 @@ Migrations live in `supabase/migrations/` (versioned in Git, never edited in the
 | `lessons`      | `id`, `course_id`, `title`, `body`, `youtube_id`, `position`                                         | Store the **video ID**, not the raw URL               | 3     |
 | `materials`    | `id`, `course_id`, `lesson_id?`, `title`, `kind`, `drive_file_id`                                    | Slides, PDFs, handouts                                | 3     |
 | `awards`       | `id` (uuid), `serial`, `student_id`, `programme_id`, `kind`, `issued_at`, `issued_by`, `revoked_at?` | Certificate, Diploma or Post Graduate Diploma awarded | 3     |
-| `site_content` | `key`, `title`, `body_md`, `updated_by`                                                              | Vision, history, Statement of Faith, contact details  | 3     |
+| `site_content` | `key`, `title`, `body_md`, `updated_by`                                                              | Mission, history, Statement of Faith, contact details | 3     |
 
 ### Row-Level Security (the real access control)
 
@@ -318,8 +318,8 @@ RLS is enabled on every table and the storage bucket; no table is reachable with
 
 | #   | Page                 | Route                                                                                     | Stage                        |
 | --- | -------------------- | ----------------------------------------------------------------------------------------- | ---------------------------- |
-| 1   | Home                 | `/` (welcome banner, vision, history summary, Statement of Faith teaser)                  | 1                            |
-| 2   | About                | `/about` (vision, full history)                                                           | 1                            |
+| 1   | Home                 | `/` (welcome banner, mission, history summary, Statement of Faith teaser)                 | 1                            |
+| 2   | About                | `/about` (mission, full history)                                                          | 1                            |
 | 3   | Statement of Faith   | `/statement-of-faith`                                                                     | 1                            |
 | 4   | Academics            | `/academics` (programmes grouped by Certificate, Diploma, Post Graduate Diploma)          | 1                            |
 | 5   | Programme detail     | `/academics/[slug]` (overview, requirements, courses by year/semester, lecture schedules) | 1 (courses: 2, schedules: 3) |
@@ -369,7 +369,7 @@ RLS is enabled on every table and the storage bucket; no table is reachable with
 | 5   | Grades                     | `/admin/grades`                                                                       | 2 (entry), 3 (approval) |
 | 6   | Programmes, courses, terms | `/admin/academics`                                                                    | 2                       |
 | 7   | Offerings & lecturers      | `/admin/offerings`                                                                    | 2 (lecturers: 3)        |
-| 8   | Site content               | `/admin/content` (vision, history, Statement of Faith, contact details, schedules)    | 3                       |
+| 8   | Site content               | `/admin/content` (mission, history, Statement of Faith, contact details, schedules)   | 3                       |
 | 9   | Users & roles              | `/admin/users`                                                                        | 3                       |
 | 10  | Awards                     | `/admin/awards`                                                                       | 3                       |
 
