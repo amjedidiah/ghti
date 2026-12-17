@@ -11,7 +11,7 @@ import { useActionForm } from "@/components/forms/useActionForm";
 import { termSchema, type TermValues } from "@/lib/validation/academics";
 import type { FormState } from "@/lib/validation/auth";
 
-/** Create or edit a term (semester). A term open for applications is an intake on the application form. */
+/** Create or edit a term: the two months in which a course runs. A term open for applications is an intake on the application form. */
 function TermForm({
   action,
   defaultValues,
@@ -50,7 +50,12 @@ function TermForm({
             {...form.register("session")}
           />
         </Field>
-        <Field id="name" label="Name" hint='Like "First semester".' error={errors.name?.message}>
+        <Field
+          id="name"
+          label="Name"
+          hint='Like "February and March 2027". Applicants see an open intake by its start date, like "Starts February 2027".'
+          error={errors.name?.message}
+        >
           <TextInput
             id="name"
             aria-invalid={Boolean(errors.name)}

@@ -4,7 +4,7 @@ import { rowToValues } from "@/lib/applications/mapping";
 import { APPLICATION_STEPS } from "@/lib/applications/steps";
 import { LEVEL_LABELS, type ProgrammeLevel } from "@/lib/programmes";
 import type { Database } from "@/lib/supabase/database.types";
-import { termLabel } from "@/lib/validation/academics";
+import { intakeLabel } from "@/lib/validation/academics";
 import {
   formatPhone,
   MARITAL_STATUS_LABELS,
@@ -39,7 +39,7 @@ function ApplicationDetails({
 }: {
   values: ApplicationValues;
   programme: { title: string; level: ProgrammeLevel } | null;
-  /** e.g. "Second semester, 2026/2027". */
+  /** e.g. "Starts February 2027". */
   intake: string | null;
   pledgeGivenAt?: string | null;
   consentGivenAt?: string | null;
@@ -212,7 +212,7 @@ function ApplicationDetails({
 
 type ApplicationWithLabels = Database["public"]["Tables"]["applications"]["Row"] & {
   programme: { title: string; level: ProgrammeLevel } | null;
-  intake: { session: string; name: string } | null;
+  intake: { session: string; name: string; starts_on?: string | null } | null;
 };
 
 /** ApplicationDetails' props from a stored application (with programme and intake). */
@@ -220,7 +220,7 @@ export function detailsOf(application: ApplicationWithLabels) {
   return {
     values: rowToValues(application),
     programme: application.programme,
-    intake: application.intake ? termLabel(application.intake) : null,
+    intake: application.intake ? intakeLabel(application.intake) : null,
     pledgeGivenAt: application.pledge_given_at,
     consentGivenAt: application.consent_given_at,
   };

@@ -4,6 +4,7 @@ import {
   courseRowValues,
   courseSchema,
   emptyProgrammeValues,
+  intakeLabel,
   programmeRowValues,
   programmeSchema,
   slugify,
@@ -156,5 +157,25 @@ describe("termSchema", () => {
         accepting_applications: true,
       }),
     ).toEqual({ ...valid, startsOn: "", endsOn: "", acceptingApplications: "yes" });
+  });
+});
+
+describe("intakeLabel", () => {
+  test("names an intake by its start month, with no semester wording", () => {
+    expect(
+      intakeLabel({ name: "Second semester", session: "2026/2027", starts_on: "2027-02-01" }),
+    ).toBe("Starts February 2027");
+    expect(intakeLabel({ name: "Any", session: "2026/2027", starts_on: "2026-12-31" })).toBe(
+      "Starts December 2026",
+    );
+  });
+
+  test("without a start date, falls back to the term's name and session", () => {
+    expect(intakeLabel({ name: "February and March 2027", session: "2026/2027" })).toBe(
+      "February and March 2027, 2026/2027",
+    );
+    expect(intakeLabel({ name: "Next intake", session: "2026/2027", starts_on: null })).toBe(
+      "Next intake, 2026/2027",
+    );
   });
 });

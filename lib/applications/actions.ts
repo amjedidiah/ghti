@@ -10,7 +10,7 @@ import { requireRole } from "@/lib/auth/session";
 import { sendApplicationSubmitted } from "@/lib/email/send";
 import { isAllowedMimeType, isDocumentPathFor, MAX_UPLOAD_BYTES } from "@/lib/files";
 import { createClient } from "@/lib/supabase/server";
-import { termLabel } from "@/lib/validation/academics";
+import { intakeLabel } from "@/lib/validation/academics";
 import {
   applicationDraftSchema,
   applicationSubmitSchema,
@@ -154,14 +154,14 @@ export async function submitApplication(
     after(async () => {
       const { data } = await supabase
         .from("applications")
-        .select("programme:programmes(title), intake:terms(name, session)")
+        .select("programme:programmes(title), intake:terms(name, session, starts_on)")
         .eq("id", applicationId)
         .maybeSingle();
       await sendApplicationSubmitted({
         to: user.email,
         name: user.fullName,
         programme: data?.programme?.title ?? "your chosen programme",
-        intake: data?.intake ? termLabel(data.intake) : null,
+        intake: data?.intake ? intakeLabel(data.intake) : null,
       });
     });
   }

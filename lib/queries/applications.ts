@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
+import { intakeLabel } from "@/lib/validation/academics";
 
 export const TERMS_TAG = "terms";
 
@@ -17,12 +18,12 @@ export async function getOpenIntakes(): Promise<Intake[]> {
 
   const { data, error } = await createPublicClient()
     .from("terms")
-    .select("id, session, name")
+    .select("id, session, name, starts_on")
     .eq("accepting_applications", true)
     .order("starts_on", { ascending: true, nullsFirst: false });
 
   if (error) throw new Error(`Could not load intakes: ${error.message}`);
-  return data.map((term) => ({ id: term.id, label: `${term.name}, ${term.session}` }));
+  return data.map((term) => ({ id: term.id, label: intakeLabel(term) }));
 }
 
 /**
@@ -34,7 +35,7 @@ export async function getMyApplication(userId: string) {
   const { data, error } = await supabase
     .from("applications")
     .select(
-      "*, programme:programmes(title, level), intake:terms(session, name), documents(id, kind, file_name, size_bytes, mime, created_at)",
+      "*, programme:programmes(title, level), intake:terms(session, name, starts_on), documents(id, kind, file_name, size_bytes, mime, created_at)",
     )
     .eq("applicant_id", userId)
     .order("created_at", { ascending: false })

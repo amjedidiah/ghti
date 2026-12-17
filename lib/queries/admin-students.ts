@@ -76,7 +76,7 @@ export async function getStudentFile(id: string) {
       ? supabase
           .from("applications")
           .select(
-            "*, programme:programmes(title, level), intake:terms(session, name), documents(id, kind, file_name, size_bytes, mime, created_at)",
+            "*, programme:programmes(title, level), intake:terms(session, name, starts_on), documents(id, kind, file_name, size_bytes, mime, created_at)",
           )
           .eq("id", student.application_id)
           .maybeSingle()
