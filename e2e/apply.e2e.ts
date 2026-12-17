@@ -64,7 +64,10 @@ test("an applicant answers the steps, comes back to them, and is sent to what is
   // 6. Education
   await page.getByLabel("Institution", { exact: true }).fill("Fake Secondary School");
   await page.getByLabel("Certificate obtained").fill("WASSCE");
-  // Both years are required (GHTI's feedback, 17 Dec 2026).
+  // Both years are required (GHTI's feedback, 17 Dec 2026). Clear them first: an
+  // earlier run leaves them saved in the draft.
+  await page.getByLabel("From (year)").fill("");
+  await page.getByLabel("To (year)").fill("");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Enter the year you started.")).toBeVisible();
   await page.getByLabel("From (year)").fill("2004");
