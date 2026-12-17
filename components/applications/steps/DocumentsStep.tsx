@@ -8,7 +8,7 @@ import { documentPath } from "@/lib/files";
 
 export type DocumentsByKind = Record<ApplicationDocumentKind, RecordedDocument[]>;
 
-/** Step 8: certificates, photo and the optional documents. Files upload as soon as chosen. */
+/** Step 8: certificates, photo, identification, the pastor's endorsement and proof of payment. Files upload as soon as chosen. */
 function DocumentsStep({
   applicationId,
   ownerId,

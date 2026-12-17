@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(44);
 
 -- Fixtures ---------------------------------------------------------------------------
 
@@ -155,7 +155,8 @@ select is(
   pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
   'programme_id,intake_term_id,date_of_birth,gender,nationality,marital_status,phone,email,address,'
     || 'permanent_address,next_of_kin_name,next_of_kin_relationship,next_of_kin_phone,born_again,'
-    || 'church,pastor_name,pastor_phone,education,referees,transcript,photo,pledge,consent',
+    || 'church,pastor_name,pastor_phone,education,referees,transcript,photo,id_card,endorsement,'
+    || 'payment_proof,pledge,consent',
   'submitting reports every missing answer of the paper form, in step order'
 );
 
@@ -196,7 +197,7 @@ update public.applications set
   next_of_kin_name = 'Kin', next_of_kin_relationship = 'Mother', next_of_kin_phone = '+2348000000000',
   occupation = 'Teacher', born_again = true, born_again_when = '2010',
   church = 'Test Church, Owerri', pastor_name = 'Pastor P', pastor_phone = '+2348000000002',
-  education = '[{"institution": "Test School", "certificate": "WASSCE", "to": 2018}]',
+  education = '[{"institution": "Test School", "certificate": "WASSCE", "from": 2012, "to": 2018}]',
   referees = '[{"name": "Ref One", "phone": "+2348000000003"}, {"name": "Ref Two"}]',
   pledge_given_at = now(), consent_given_at = now()
 where id = '00000000-0000-0000-0000-0000000000f1';
@@ -208,12 +209,66 @@ values ('00000000-0000-0000-0000-0000000000f1', 'photo',
 
 select is(
   pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'referees,id_card,endorsement,payment_proof',
+  'the means of identification, the pastor''s endorsement and proof of payment are required'
+);
+
+insert into public.documents (application_id, kind, storage_path, file_name, size_bytes, mime)
+values
+  ('00000000-0000-0000-0000-0000000000f1', 'id_card',
+   '00000000-0000-0000-0000-0000000000a1/00000000-0000-0000-0000-0000000000f1/id.jpg',
+   'id.jpg', 1000, 'image/jpeg'),
+  ('00000000-0000-0000-0000-0000000000f1', 'endorsement',
+   '00000000-0000-0000-0000-0000000000a1/00000000-0000-0000-0000-0000000000f1/endorsement.pdf',
+   'endorsement.pdf', 1000, 'application/pdf'),
+  ('00000000-0000-0000-0000-0000000000f1', 'payment_proof',
+   '00000000-0000-0000-0000-0000000000a1/00000000-0000-0000-0000-0000000000f1/receipt.pdf',
+   'receipt.pdf', 1000, 'application/pdf');
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
   'referees',
   'both referees need a name and a phone number'
 );
 
 update public.applications
-set referees = '[{"name": "Ref One", "phone": "+2348000000003"}, {"name": "Ref Two", "phone": "+2348000000004"}]'
+set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
+  || ' {"name": "Ref Two", "phone": "+2348000000003"}]')::jsonb
+where id = '00000000-0000-0000-0000-0000000000f1';
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'referees_repeated',
+  'two referees cannot share a phone number'
+);
+
+update public.applications
+set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
+  || ' {"name": "  ref  ONE ", "phone": "+2348000000004"}]')::jsonb
+where id = '00000000-0000-0000-0000-0000000000f1';
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'referees_repeated',
+  'two referees cannot share a name, whatever its case or spacing'
+);
+
+update public.applications
+set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
+  || ' {"name": "Ref Two", "phone": "+2348000000004", "email": "ref@example.test"}]')::jsonb,
+  education = '[{"institution": "Test School", "certificate": "WASSCE", "to": 2018}]'
+where id = '00000000-0000-0000-0000-0000000000f1';
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'education_years,referees_repeated',
+  'two referees cannot share an email address, and each institution needs both years'
+);
+
+update public.applications
+set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
+  || ' {"name": "Ref Two", "phone": "+2348000000004"}]')::jsonb,
+  education = '[{"institution": "Test School", "certificate": "WASSCE", "from": 2012, "to": 2018}]'
 where id = '00000000-0000-0000-0000-0000000000f1';
 
 select is(
@@ -241,7 +296,7 @@ select is(
 
 select is(
   (select count(*) from public.documents where application_id = '00000000-0000-0000-0000-0000000000f1'),
-  2::bigint,
+  5::bigint,
   'documents on a submitted application can no longer be removed by the applicant'
 );
 
@@ -339,7 +394,7 @@ select is(
 select is(
   (select count(*) from public.documents
    where application_id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f3')),
-  3::bigint,
+  6::bigint,
   'an admin sees every document'
 );
 

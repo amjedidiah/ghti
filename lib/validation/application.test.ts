@@ -5,6 +5,7 @@ import {
   applicationSubmitSchema,
   formatPhone,
   normalisePhone,
+  repeatedRefereeDetails,
   type ApplicationValues,
 } from "@/lib/validation/application";
 
@@ -184,6 +185,19 @@ describe("applicationSubmitSchema", () => {
     });
     expect(messages(result)).toEqual({
       "education.1.certificate": "Enter the certificate obtained.",
+      "education.1.from": "Enter the year you started.",
+      "education.1.to": "Enter the year you left.",
+    });
+  });
+
+  test("every institution needs the year started and the year left", () => {
+    const result = applicationSubmitSchema.safeParse({
+      ...complete,
+      education: [{ ...complete.education[0], from: "", to: "" }],
+    });
+    expect(messages(result)).toEqual({
+      "education.0.from": "Enter the year you started.",
+      "education.0.to": "Enter the year you left.",
     });
   });
 
@@ -203,5 +217,47 @@ describe("applicationSubmitSchema", () => {
       referees: [complete.referees[0], { ...noReferee, name: "Only a name" }],
     });
     expect(messages(result)).toEqual({ "referees.1.phone": "Enter the referee's phone number." });
+  });
+});
+
+describe("repeatedRefereeDetails", () => {
+  const first = { name: "Rev. Uche Okeke", phone: "0803 000 0002", email: "uche@example.com" };
+
+  test("two different referees have no repeats", () => {
+    expect(
+      repeatedRefereeDetails([first, { name: "Mrs Ifeoma Nwosu", phone: "0803 000 0003" }]),
+    ).toEqual([]);
+  });
+
+  test("a repeated name, phone or email is reported on the later referee", () => {
+    const issues = repeatedRefereeDetails([
+      first,
+      { name: "  rev. uche   OKEKE ", phone: "+234 803 000 0002", email: "UCHE@example.com " },
+    ]);
+    expect(issues.map(({ index, field }) => `${index}.${field}`)).toEqual([
+      "1.name",
+      "1.phone",
+      "1.email",
+    ]);
+  });
+
+  test("empty answers are never repeats", () => {
+    expect(
+      repeatedRefereeDetails([
+        { name: "", phone: "", email: "" },
+        { name: "", phone: "", email: "" },
+      ]),
+    ).toEqual([]);
+  });
+
+  test("the submit schema refuses repeated referee details", () => {
+    const result = applicationSubmitSchema.safeParse({
+      ...complete,
+      referees: [
+        { ...complete.referees[0], email: "same@example.com" },
+        { ...complete.referees[1], phone: "+2348030000002", email: "same@example.com" },
+      ],
+    });
+    expect(Object.keys(messages(result)).sort()).toEqual(["referees.1.email", "referees.1.phone"]);
   });
 });
