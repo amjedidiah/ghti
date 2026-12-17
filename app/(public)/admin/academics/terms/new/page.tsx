@@ -14,8 +14,8 @@ function NewTermPage() {
     <>
       <AdminPageHeader back={{ href: "/admin/academics", label: "Academics" }} title="New term">
         <p>
-          A semester or term. Courses are offered in terms, and applicants choose one as their
-          intake.
+          The two months in which a course runs (GHTI runs courses back to back, not in semesters).
+          Courses are offered in terms, and applicants choose one as their intake.
         </p>
       </AdminPageHeader>
       <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 lg:px-8">

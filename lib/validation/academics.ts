@@ -186,7 +186,7 @@ export const termSchema = z
         },
         { message: 'The second year follows the first, like "2026/2027".' },
       ),
-    name: required(100, 'Enter the term name, like "First semester".'),
+    name: required(100, 'Enter the term name, like "February and March 2027".'),
     startsOn: isoDate,
     endsOn: isoDate,
     acceptingApplications: z.enum(["yes", "no"], { message: "Choose yes or no." }),
@@ -231,7 +231,29 @@ export const emptyTermValues: TermValues = {
   acceptingApplications: "no",
 };
 
-/** "First semester, 2026/2027". */
+/** Staff-facing: the term's name and session, e.g. "February and March 2027, 2026/2027". */
 export function termLabel(term: { name: string; session: string }): string {
   return `${term.name}, ${term.session}`;
+}
+
+const MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/**
+ * Applicant-facing: when an intake starts, e.g. "Starts February 2027".
+ * GHTI runs courses back to back, each over two months (feedback of 17 Dec
+ * 2026), not in semesters, so applicants choose by start month rather than
+ * by the term's name. Without a start date, the staff label is the fallback.
+ */
+export function intakeLabel(term: {
+  name: string;
+  session: string;
+  starts_on?: string | null;
+}): string {
+  const start = term.starts_on ? new Date(`${term.starts_on}T00:00:00Z`) : null;
+  if (!start || Number.isNaN(start.getTime())) return termLabel(term);
+  return `Starts ${MONTH_YEAR.format(start)}`;
 }

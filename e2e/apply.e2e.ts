@@ -64,14 +64,31 @@ test("an applicant answers the steps, comes back to them, and is sent to what is
   // 6. Education
   await page.getByLabel("Institution", { exact: true }).fill("Fake Secondary School");
   await page.getByLabel("Certificate obtained").fill("WASSCE");
+  // Both years are required (GHTI's feedback, 17 Dec 2026).
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Enter the year you started.")).toBeVisible();
+  await page.getByLabel("From (year)").fill("2004");
+  await page.getByLabel("To (year)").fill("2010");
   await next(page, 7);
 
   // 7. Referees
+  // Referees need an email, cannot repeat each other's name, phone number or email,
+  // and cannot be the applicant or the pastor.
   for (const [index, name] of ["Rev. Fake One", "Mrs Fake Two"].entries()) {
     const referee = page.getByRole("group", { name: `Referee ${index + 1}` });
     await referee.getByLabel("Full name").fill(name);
-    await referee.getByLabel("Phone number").fill(`0803 000 000${index + 2}`);
+    await referee.getByLabel("Phone number").fill("0803 000 0002");
+    await referee.getByLabel("Email address").fill(`referee${index + 1}@example.test`);
   }
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("an earlier referee has this one")).toBeVisible();
+  const secondRefereePhone = page
+    .getByRole("group", { name: "Referee 2" })
+    .getByLabel("Phone number");
+  await secondRefereePhone.fill("0803 000 0001");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("this is your pastor's number")).toBeVisible();
+  await secondRefereePhone.fill("0803 000 0003");
   await next(page, 8);
   await next(page, 9);
 
@@ -84,4 +101,7 @@ test("an applicant answers the steps, comes back to them, and is sent to what is
   await expect(page).toHaveURL(/step=8$/);
   await expect(page.getByText("Upload your certificates or results.")).toBeVisible();
   await expect(page.getByText("Upload a passport photograph.")).toBeVisible();
+  await expect(page.getByText("Upload a means of identification.")).toBeVisible();
+  await expect(page.getByText("Upload your pastor's endorsement.")).toBeVisible();
+  await expect(page.getByText("Upload proof of payment of the application fee.")).toBeVisible();
 });

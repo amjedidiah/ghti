@@ -34,13 +34,13 @@ function EducationStep({ form }: { form: ApplicationForm }) {
               <TextField
                 form={form}
                 name={`education.${index}.from`}
-                label="From (year, optional)"
+                label="From (year)"
                 inputMode="numeric"
               />
               <TextField
                 form={form}
                 name={`education.${index}.to`}
-                label="To (year, optional)"
+                label="To (year)"
                 inputMode="numeric"
               />
             </div>

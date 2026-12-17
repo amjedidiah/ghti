@@ -72,10 +72,10 @@ const complete: ApplicationValues = {
   church: "Grace Chapel, Owerri",
   pastorName: "Pastor John Eze",
   pastorPhone: "0803 000 0001",
-  education: [{ institution: "FGC", address: "", from: "", to: "", certificate: "WASSCE" }],
+  education: [{ institution: "FGC", address: "", from: "2011", to: "2017", certificate: "WASSCE" }],
   referees: [
-    { ...noReferee, name: "Rev. Uche Okeke", phone: "0803 000 0002" },
-    { ...noReferee, name: "Mrs Ifeoma Nwosu", phone: "0803 000 0003" },
+    { ...noReferee, name: "Rev. Uche Okeke", phone: "0803 000 0002", email: "uche@example.com" },
+    { ...noReferee, name: "Mrs Ifeoma Nwosu", phone: "0803 000 0003", email: "ifeoma@example.com" },
   ],
   pledge: true,
   consent: true,
@@ -83,14 +83,24 @@ const complete: ApplicationValues = {
 
 const file = (id: string) => ({ id, kind: "x", fileName: `${id}.pdf`, sizeBytes: 1000 });
 
+const allDocuments = {
+  transcript: [file("certificate")],
+  photo: [file("photo")],
+  id_card: [file("id")],
+  endorsement: [file("endorsement")],
+  payment_proof: [file("receipt")],
+};
+
 function setup({
   values = empty,
   step = 1,
   submitResult = { status: "saved", savedAt: new Date().toISOString() },
+  documents = allDocuments,
 }: {
   values?: ApplicationValues;
   step?: number;
   submitResult?: ApplicationActionResult;
+  documents?: typeof allDocuments;
 } = {}) {
   const save = mock(async (...args: [ApplicationValues]): Promise<ApplicationActionResult> => {
     void args;
@@ -106,13 +116,7 @@ function setup({
       ownerId="u"
       initialValues={values}
       initialStep={step}
-      initialDocuments={{
-        transcript: [file("certificate")],
-        photo: [file("photo")],
-        id_card: [],
-        endorsement: [],
-        payment_proof: [],
-      }}
+      initialDocuments={documents}
       programmes={[{ id: PROGRAMME, title: "Certificate in Theology", level: "certificate" }]}
       intakes={[{ id: INTAKE, label: "Second semester, 2026/2027" }]}
       fee="Waiting for GHTI"
@@ -157,6 +161,19 @@ describe("ApplicationForm", () => {
 
     await waitFor(() => expect(current()).toContain("Faith and church"));
     expect(screen.getByRole("group", { name: "Are you born again?" })).toBeInTheDocument();
+  });
+
+  test("submit without the pastor's endorsement opens Documents and asks for it", async () => {
+    const { user, submit } = setup({
+      values: complete,
+      step: 9,
+      documents: { ...allDocuments, endorsement: [] },
+    });
+    await user.click(screen.getByRole("button", { name: /Submit/ }));
+
+    await waitFor(() => expect(current()).toContain("Documents"));
+    expect(screen.getByText("Upload your pastor's endorsement.")).toBeInTheDocument();
+    expect(submit).not.toHaveBeenCalled();
   });
 
   test("a submit the server refuses (the intake closed meanwhile) opens that step", async () => {

@@ -3,7 +3,9 @@ import type { Database } from "@/lib/supabase/database.types";
 // The documents an applicant uploads (Stage 3, step 3.5; client input #5):
 // what each slot is called, whether it is required and how many files it
 // holds. Used by the form, by recordDocument and for labels. Required slots
-// match submit_application() ("transcript" and "photo").
+// match submit_application(): every slot is required since GHTI's feedback of
+// 17 Dec 2026 (means of identification, the pastor's endorsement and proof of
+// payment were optional before).
 
 export type DocumentKind = Database["public"]["Enums"]["document_kind"];
 
@@ -35,21 +37,21 @@ export const APPLICATION_DOCUMENTS = [
     kind: "id_card",
     label: "Means of identification",
     hint: "National ID (NIN slip), international passport, driver's licence or voter's card.",
-    required: false,
+    required: true,
     max: 1,
   },
   {
     kind: "endorsement",
     label: "Pastor's endorsement",
     hint: "A signed letter or note from your pastor supporting your application.",
-    required: false,
+    required: true,
     max: 1,
   },
   {
     kind: "payment_proof",
     label: "Proof of payment",
     hint: "The receipt or transfer confirmation for the application fee.",
-    required: false,
+    required: true,
     max: 1,
   },
 ] as const satisfies readonly DocumentSlot[];

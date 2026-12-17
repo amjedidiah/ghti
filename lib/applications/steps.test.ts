@@ -38,6 +38,9 @@ describe("stepOfField", () => {
     expect(stepOfField("referees.1.phone")).toBe(7);
     expect(stepOfField("education")).toBe(6);
     expect(stepOfField("photo")).toBe(8);
+    expect(stepOfField("endorsement")).toBe(8);
+    expect(stepOfField("payment_proof")).toBe(8);
+    expect(stepOfField("id_card")).toBe(8);
     expect(stepOfField("pledge")).toBe(9);
     expect(stepOfField("nothing")).toBeNull();
   });

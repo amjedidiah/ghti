@@ -180,6 +180,8 @@ export const applicationSubmitSchema = applicationDraftSchema.superRefine((value
       filled(entry.certificate),
       "Enter the certificate obtained.",
     );
+    need(["education", index, "from"], filled(entry.from), "Enter the year you started.");
+    need(["education", index, "to"], filled(entry.to), "Enter the year you left.");
   });
 
   for (let index = 0; index < REFEREE_COUNT; index += 1) {
@@ -190,6 +192,17 @@ export const applicationSubmitSchema = applicationDraftSchema.superRefine((value
       (referee?.phone ?? "") !== "",
       "Enter the referee's phone number.",
     );
+    need(
+      ["referees", index, "email"],
+      (referee?.email ?? "") !== "",
+      "Enter the referee's email address.",
+    );
+  }
+  for (const issue of [
+    ...refereesLikeApplicantOrPastor(values),
+    ...repeatedRefereeDetails(values.referees),
+  ]) {
+    need(["referees", issue.index, issue.field], false, issue.message);
   }
 
   need(["pledge"], values.pledge, "Tick the box to make the pledge before you submit.");
@@ -198,13 +211,148 @@ export const applicationSubmitSchema = applicationDraftSchema.superRefine((value
 
 export type ApplicationValues = z.input<typeof applicationDraftSchema>;
 
+type RefereeValues = ApplicationValues["referees"][number];
+type RefereeDetail = "name" | "phone" | "email";
+
+const REPEATED_MESSAGES: Record<RefereeDetail, string> = {
+  name: "Give a different referee: this name is the same as an earlier referee's.",
+  phone: "Give a different phone number: an earlier referee has this one.",
+  email: "Give a different email address: an earlier referee has this one.",
+};
+
+/** Titles left out when names are compared, so "Pastor John Eze" matches "John Eze". */
+const NAME_TITLES = new Set([
+  "mr",
+  "mrs",
+  "ms",
+  "miss",
+  "dr",
+  "prof",
+  "rev",
+  "revd",
+  "pastor",
+  "pst",
+  "bishop",
+  "apostle",
+  "evangelist",
+  "elder",
+  "deacon",
+  "deaconess",
+  "chief",
+  "engr",
+  "sir",
+]);
+
+/**
+ * A person's name in a form that compares equal however it was typed: the
+ * words without titles or dots, in lower case and in alphabetical order, so
+ * "Rev. Eze  John" matches "john eze". "" when empty. submit_application()
+ * compares names the same way (private.name_key).
+ */
+export function nameKey(...parts: string[]): string {
+  return parts
+    .join(" ")
+    .toLowerCase()
+    .replace(/[.,]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word !== "" && !NAME_TITLES.has(word))
+    .sort()
+    .join(" ");
+}
+
+/** A referee detail in a form that compares equal however it was typed, or "" when empty. */
+function comparable(field: RefereeDetail, value: string): string {
+  const trimmed = value.trim();
+  if (trimmed === "") return "";
+  if (field === "phone") return normalisePhone(trimmed) ?? trimmed;
+  if (field === "name") return nameKey(trimmed);
+  return trimmed.toLowerCase();
+}
+
+type RefereeIssue = { index: number; field: RefereeDetail; message: string };
+
+/**
+ * GHTI's feedback (17 Dec 2026): no two referees may share a name, phone
+ * number or email address. Reports each repeat on the later referee; empty
+ * answers never count as repeats. submit_application() checks the same.
+ */
+export function repeatedRefereeDetails(
+  referees: readonly Partial<RefereeValues>[],
+): RefereeIssue[] {
+  const issues: RefereeIssue[] = [];
+  for (const field of ["name", "phone", "email"] as const) {
+    const seen = new Set<string>();
+    referees.forEach((referee, index) => {
+      const value = comparable(field, referee[field] ?? "");
+      if (value === "") return;
+      if (seen.has(value)) issues.push({ index, field, message: REPEATED_MESSAGES[field] });
+      seen.add(value);
+    });
+  }
+  return issues;
+}
+
+/**
+ * GHTI's feedback (17 Dec 2026): a referee cannot be the applicant or their
+ * pastor, so no referee may have the applicant's name, phone number or email
+ * address, or the pastor's name or phone number (the form asks no pastor's
+ * email). The applicant's name matches with or without their other names.
+ * Empty answers never match. submit_application() checks the same.
+ */
+export function refereesLikeApplicantOrPastor(
+  values: Pick<
+    ApplicationValues,
+    "surname" | "firstName" | "otherNames" | "phone" | "email" | "pastorName" | "pastorPhone"
+  > & { referees: readonly Partial<RefereeValues>[] },
+): RefereeIssue[] {
+  const own = {
+    name: [
+      nameKey(values.firstName, values.surname),
+      nameKey(values.firstName, values.otherNames, values.surname),
+    ],
+    phone: [comparable("phone", values.phone)],
+    email: [comparable("email", values.email)],
+  };
+  const pastor = {
+    name: [comparable("name", values.pastorName)],
+    phone: [comparable("phone", values.pastorPhone)],
+    email: [] as string[],
+  };
+  const issues: RefereeIssue[] = [];
+  values.referees.forEach((referee, index) => {
+    for (const field of ["name", "phone", "email"] as const) {
+      const value = comparable(field, referee[field] ?? "");
+      if (value === "") continue;
+      if (own[field].includes(value)) {
+        issues.push({ index, field, message: APPLICANT_MESSAGES[field] });
+      } else if (pastor[field].includes(value)) {
+        issues.push({ index, field, message: PASTOR_MESSAGES[field] });
+      }
+    }
+  });
+  return issues;
+}
+
+const APPLICANT_MESSAGES: Record<RefereeDetail, string> = {
+  name: "Give someone other than yourself: this is your own name.",
+  phone: "Give a different phone number: this is your own number.",
+  email: "Give a different email address: this is your own email address.",
+};
+
+const PASTOR_MESSAGES: Record<RefereeDetail, string> = {
+  name: "Give someone other than your pastor: this is your pastor's name.",
+  phone: "Give a different phone number: this is your pastor's number.",
+  email: "Give a different email address: this is your pastor's email address.",
+};
+
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
 /**
  * Messages for the answers submit_application() reports as missing, by the
- * database's name. "transcript" and "photo" are documents, not form fields.
+ * database's name. "transcript", "photo", "id_card", "endorsement" and
+ * "payment_proof" are documents, not form fields.
  */
 export const MISSING_FIELD_MESSAGES: Record<string, { field: string; message: string }> = {
   programme_id: {
@@ -239,9 +387,32 @@ export const MISSING_FIELD_MESSAGES: Record<string, { field: string; message: st
     field: "education",
     message: "Add at least one school and the certificate you obtained.",
   },
-  referees: { field: "referees", message: "Give two referees, each with a name and phone number." },
+  education_years: {
+    field: "education",
+    message: "Enter the years you started and left each institution.",
+  },
+  referees: {
+    field: "referees",
+    message: "Give two referees, each with a name, phone number and email address.",
+  },
+  referees_repeated: {
+    field: "referees",
+    message:
+      "Give two different referees: their names, phone numbers and email addresses cannot repeat.",
+  },
+  referees_applicant_or_pastor: {
+    field: "referees",
+    message:
+      "Give referees other than yourself and your pastor: their names, phone numbers and email addresses must differ from yours and your pastor's.",
+  },
   transcript: { field: "transcript", message: "Upload your certificates or results." },
   photo: { field: "photo", message: "Upload a passport photograph." },
+  id_card: { field: "id_card", message: "Upload a means of identification." },
+  endorsement: { field: "endorsement", message: "Upload your pastor's endorsement." },
+  payment_proof: {
+    field: "payment_proof",
+    message: "Upload proof of payment of the application fee.",
+  },
   pledge: { field: "pledge", message: "Tick the box to make the pledge before you submit." },
   consent: { field: "consent", message: "Tick the box to agree before you submit." },
 };

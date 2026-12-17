@@ -1,9 +1,10 @@
+import type { ApplicationDocumentKind } from "@/lib/applications/documents";
 import type { ApplicationValues } from "@/lib/validation/application";
 
 // The application's steps (Stage 3, step 3.5), in the order of GHTI's paper
 // form, and which answers each owns. Pure; tested in steps.test.ts.
 
-type FieldName = keyof ApplicationValues | "transcript" | "photo";
+type FieldName = keyof ApplicationValues | ApplicationDocumentKind;
 
 export const APPLICATION_STEPS = [
   { id: "programme", title: "Programme", fields: ["programmeId", "intakeTermId"] },
@@ -53,7 +54,11 @@ export const APPLICATION_STEPS = [
   },
   { id: "education", title: "Education", fields: ["education"] },
   { id: "referees", title: "Referees", fields: ["referees"] },
-  { id: "documents", title: "Documents", fields: ["transcript", "photo"] },
+  {
+    id: "documents",
+    title: "Documents",
+    fields: ["transcript", "photo", "id_card", "endorsement", "payment_proof"],
+  },
   { id: "review", title: "Review and submit", fields: ["pledge", "consent"] },
 ] as const satisfies readonly { id: string; title: string; fields: readonly FieldName[] }[];
 
