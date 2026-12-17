@@ -1,9 +1,11 @@
 -- GHTI's feedback on the application form (17 Dec 2026):
 --   * the means of identification, the pastor's endorsement and proof of
 --     payment are required documents, like certificates and the photo;
---   * no two referees may share a name, phone number or email address;
+--   * each referee needs an email address (as well as a name and phone
+--     number), and no two referees may share a name, phone number or email;
 --   * every institution needs the years attended (from and to).
--- The applicant's email address was already required.
+-- The applicant's email address was already required; "the email address"
+-- in the feedback meant the referees' (confirmed by the developer).
 --
 -- Only submitting changes: drafts may stay incomplete, and applications
 -- submitted before this migration keep their status. The form's own checks
@@ -83,7 +85,9 @@ begin
 
   if (
     select count(*) from jsonb_array_elements(app.referees) r
-    where coalesce(trim(r ->> 'name'), '') <> '' and coalesce(trim(r ->> 'phone'), '') <> ''
+    where coalesce(trim(r ->> 'name'), '') <> ''
+      and coalesce(trim(r ->> 'phone'), '') <> ''
+      and coalesce(trim(r ->> 'email'), '') <> ''
   ) < 2 then
     missing := array_append(missing, 'referees');
   end if;
@@ -131,4 +135,4 @@ end;
 $$;
 
 comment on function public.submit_application(uuid) is
-  'Submit the caller''s draft application after checking it is complete (the paper form''s required answers, the years at each institution, two different referees, all five documents, the pledge and consent). Raises 23514 with the missing fields in DETAIL.';
+  'Submit the caller''s draft application after checking it is complete (the paper form''s required answers, the years at each institution, two different referees with a name, phone and email, all five documents, the pledge and consent). Raises 23514 with the missing fields in DETAIL.';

@@ -72,11 +72,12 @@ test("an applicant answers the steps, comes back to them, and is sent to what is
   await next(page, 7);
 
   // 7. Referees
-  // Referees cannot repeat each other's name, phone number or email.
+  // Referees need an email, and cannot repeat each other's name, phone number or email.
   for (const [index, name] of ["Rev. Fake One", "Mrs Fake Two"].entries()) {
     const referee = page.getByRole("group", { name: `Referee ${index + 1}` });
     await referee.getByLabel("Full name").fill(name);
     await referee.getByLabel("Phone number").fill("0803 000 0002");
+    await referee.getByLabel("Email address").fill(`referee${index + 1}@example.test`);
   }
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("an earlier referee has this one")).toBeVisible();

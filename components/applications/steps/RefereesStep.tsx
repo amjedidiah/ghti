@@ -33,7 +33,7 @@ function RefereesStep({ form }: { form: ApplicationForm }) {
               <TextField
                 form={form}
                 name={`referees.${index}.email`}
-                label="Email (optional)"
+                label="Email address"
                 type="email"
               />
               <TextField

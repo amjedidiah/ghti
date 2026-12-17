@@ -192,6 +192,11 @@ export const applicationSubmitSchema = applicationDraftSchema.superRefine((value
       (referee?.phone ?? "") !== "",
       "Enter the referee's phone number.",
     );
+    need(
+      ["referees", index, "email"],
+      (referee?.email ?? "") !== "",
+      "Enter the referee's email address.",
+    );
   }
   for (const issue of repeatedRefereeDetails(values.referees)) {
     need(["referees", issue.index, issue.field], false, issue.message);
@@ -287,7 +292,10 @@ export const MISSING_FIELD_MESSAGES: Record<string, { field: string; message: st
     field: "education",
     message: "Enter the years you started and left each institution.",
   },
-  referees: { field: "referees", message: "Give two referees, each with a name and phone number." },
+  referees: {
+    field: "referees",
+    message: "Give two referees, each with a name, phone number and email address.",
+  },
   referees_repeated: {
     field: "referees",
     message:

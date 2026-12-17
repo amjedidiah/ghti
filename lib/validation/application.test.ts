@@ -79,8 +79,8 @@ const complete: ApplicationValues = {
     },
   ],
   referees: [
-    { ...noReferee, name: "Rev. Uche Okeke", phone: "0803 000 0002" },
-    { ...noReferee, name: "Mrs Ifeoma Nwosu", phone: "0803 000 0003" },
+    { ...noReferee, name: "Rev. Uche Okeke", phone: "0803 000 0002", email: "uche@example.com" },
+    { ...noReferee, name: "Mrs Ifeoma Nwosu", phone: "0803 000 0003", email: "ifeoma@example.com" },
   ],
   pledge: true,
   consent: true,
@@ -166,8 +166,10 @@ describe("applicationSubmitSchema", () => {
         "phone",
         "pledge",
         "programmeId",
+        "referees.0.email",
         "referees.0.name",
         "referees.0.phone",
+        "referees.1.email",
         "referees.1.name",
         "referees.1.phone",
         "surname",
@@ -211,12 +213,15 @@ describe("applicationSubmitSchema", () => {
     });
   });
 
-  test("a referee needs a name and a phone number; the rest is optional", () => {
+  test("a referee needs a name, a phone number and an email; the rest is optional", () => {
     const result = applicationSubmitSchema.safeParse({
       ...complete,
       referees: [complete.referees[0], { ...noReferee, name: "Only a name" }],
     });
-    expect(messages(result)).toEqual({ "referees.1.phone": "Enter the referee's phone number." });
+    expect(messages(result)).toEqual({
+      "referees.1.phone": "Enter the referee's phone number.",
+      "referees.1.email": "Enter the referee's email address.",
+    });
   });
 });
 
@@ -255,7 +260,7 @@ describe("repeatedRefereeDetails", () => {
       ...complete,
       referees: [
         { ...complete.referees[0], email: "same@example.com" },
-        { ...complete.referees[1], phone: "+2348030000002", email: "same@example.com" },
+        { ...complete.referees[1], phone: "+2348030000002", email: "SAME@example.com" },
       ],
     });
     expect(Object.keys(messages(result)).sort()).toEqual(["referees.1.email", "referees.1.phone"]);

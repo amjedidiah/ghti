@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(44);
+select plan(45);
 
 -- Fixtures ---------------------------------------------------------------------------
 
@@ -228,12 +228,12 @@ values
 select is(
   pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
   'referees',
-  'both referees need a name and a phone number'
+  'both referees need a name, a phone number and an email address'
 );
 
 update public.applications
 set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
-  || ' {"name": "Ref Two", "phone": "+2348000000003"}]')::jsonb
+  || ' {"name": "Ref Two", "phone": "+2348000000003", "email": "two@example.test"}]')::jsonb
 where id = '00000000-0000-0000-0000-0000000000f1';
 
 select is(
@@ -244,7 +244,7 @@ select is(
 
 update public.applications
 set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
-  || ' {"name": "  ref  ONE ", "phone": "+2348000000004"}]')::jsonb
+  || ' {"name": "  ref  ONE ", "phone": "+2348000000004", "email": "two@example.test"}]')::jsonb
 where id = '00000000-0000-0000-0000-0000000000f1';
 
 select is(
@@ -269,6 +269,17 @@ update public.applications
 set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
   || ' {"name": "Ref Two", "phone": "+2348000000004"}]')::jsonb,
   education = '[{"institution": "Test School", "certificate": "WASSCE", "from": 2012, "to": 2018}]'
+where id = '00000000-0000-0000-0000-0000000000f1';
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'referees',
+  'each referee needs an email address'
+);
+
+update public.applications
+set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
+  || ' {"name": "Ref Two", "phone": "+2348000000004", "email": "two@example.test"}]')::jsonb
 where id = '00000000-0000-0000-0000-0000000000f1';
 
 select is(

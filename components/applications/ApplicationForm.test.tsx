@@ -74,8 +74,8 @@ const complete: ApplicationValues = {
   pastorPhone: "0803 000 0001",
   education: [{ institution: "FGC", address: "", from: "2011", to: "2017", certificate: "WASSCE" }],
   referees: [
-    { ...noReferee, name: "Rev. Uche Okeke", phone: "0803 000 0002" },
-    { ...noReferee, name: "Mrs Ifeoma Nwosu", phone: "0803 000 0003" },
+    { ...noReferee, name: "Rev. Uche Okeke", phone: "0803 000 0002", email: "uche@example.com" },
+    { ...noReferee, name: "Mrs Ifeoma Nwosu", phone: "0803 000 0003", email: "ifeoma@example.com" },
   ],
   pledge: true,
   consent: true,
