@@ -3,6 +3,9 @@
 --     payment are required documents, like certificates and the photo;
 --   * each referee needs an email address (as well as a name and phone
 --     number), and no two referees may share a name, phone number or email;
+--   * a referee cannot be the applicant or their pastor: no referee may have
+--     the applicant's name, phone number or email, or the pastor's name or
+--     phone number (the form asks no pastor's email);
 --   * every institution needs the years attended (from and to).
 -- The applicant's email address was already required; "the email address"
 -- in the feedback meant the referees' (confirmed by the developer).
@@ -10,6 +13,30 @@
 -- Only submitting changes: drafts may stay incomplete, and applications
 -- submitted before this migration keep their status. The form's own checks
 -- (applicationSubmitSchema, APPLICATION_DOCUMENTS) match these.
+
+-- A person's name in a form that compares equal however it was typed: its
+-- words without titles or dots, in lower case and in order, so
+-- "Rev. Eze  John" matches "john eze". Null when empty, so an empty answer
+-- never matches. Matches nameKey() and NAME_TITLES in
+-- lib/validation/application.ts.
+create or replace function private.name_key(p_name text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select nullif(array_to_string(array(
+    select w
+    from regexp_split_to_table(lower(regexp_replace(coalesce(p_name, ''), '[.,]', ' ', 'g')), '\s+') as w
+    where w <> ''
+      and w <> all (array[
+        'mr', 'mrs', 'ms', 'miss', 'dr', 'prof', 'rev', 'revd', 'pastor', 'pst', 'bishop', 'apostle', 'evangelist', 'elder', 'deacon', 'deaconess', 'chief', 'engr', 'sir'
+      ])
+    order by w collate "C"
+  ), ' '), '')
+$$;
+
+revoke execute on function private.name_key(text) from public, anon;
 
 create or replace function public.submit_application(p_application_id uuid)
 returns public.applications
@@ -91,19 +118,32 @@ begin
   ) < 2 then
     missing := array_append(missing, 'referees');
   end if;
-  -- No two referees share a name (ignoring case and spacing), a phone number
-  -- (stored as E.164) or an email address (stored in lower case). An empty
-  -- answer is null here, so it never counts as a repeat.
+  -- No two referees share a name (ignoring case, spacing and word order), a
+  -- phone number (stored as E.164) or an email address (stored in lower
+  -- case). An empty answer is null here, so it never counts as a repeat.
   if exists (
     select 1
     from jsonb_array_elements(app.referees) with ordinality as a (value, n)
     join jsonb_array_elements(app.referees) with ordinality as b (value, n) on a.n < b.n
-    where lower(regexp_replace(nullif(trim(a.value ->> 'name'), ''), '\s+', ' ', 'g'))
-          = lower(regexp_replace(nullif(trim(b.value ->> 'name'), ''), '\s+', ' ', 'g'))
+    where private.name_key(a.value ->> 'name') = private.name_key(b.value ->> 'name')
        or nullif(trim(a.value ->> 'phone'), '') = nullif(trim(b.value ->> 'phone'), '')
        or lower(nullif(trim(a.value ->> 'email'), '')) = lower(nullif(trim(b.value ->> 'email'), ''))
   ) then
     missing := array_append(missing, 'referees_repeated');
+  end if;
+  -- No referee is the applicant (their name with or without their other
+  -- names, their phone or their email) or the pastor (name or phone).
+  if exists (
+    select 1 from jsonb_array_elements(app.referees) r
+    where private.name_key(r ->> 'name') in (
+            private.name_key(concat_ws(' ', app.first_name, app.surname)),
+            private.name_key(concat_ws(' ', app.first_name, app.other_names, app.surname)),
+            private.name_key(app.pastor_name)
+          )
+       or nullif(trim(r ->> 'phone'), '') in (nullif(trim(app.phone), ''), nullif(trim(app.pastor_phone), ''))
+       or lower(nullif(trim(r ->> 'email'), '')) = lower(nullif(trim(app.email), ''))
+  ) then
+    missing := array_append(missing, 'referees_applicant_or_pastor');
   end if;
 
   -- Every document slot is required, in the order the form shows them.
@@ -135,4 +175,4 @@ end;
 $$;
 
 comment on function public.submit_application(uuid) is
-  'Submit the caller''s draft application after checking it is complete (the paper form''s required answers, the years at each institution, two different referees with a name, phone and email, all five documents, the pledge and consent). Raises 23514 with the missing fields in DETAIL.';
+  'Submit the caller''s draft application after checking it is complete (the paper form''s required answers, the years at each institution, two different referees with a name, phone and email who are neither the applicant nor the pastor, all five documents, the pledge and consent). Raises 23514 with the missing fields in DETAIL.';

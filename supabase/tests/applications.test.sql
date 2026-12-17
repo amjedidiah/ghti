@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(45);
+select plan(48);
 
 -- Fixtures ---------------------------------------------------------------------------
 
@@ -275,6 +275,40 @@ select is(
   pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
   'referees',
   'each referee needs an email address'
+);
+
+-- A referee cannot be the applicant (Ada Obi) or the pastor (Pastor P).
+update public.applications
+set referees = ('[{"name": "Ref One", "phone": "+2348000000003", "email": "ref@example.test"},'
+  || ' {"name": "Mrs  obi ADA", "phone": "+2348000000004", "email": "two@example.test"}]')::jsonb
+where id = '00000000-0000-0000-0000-0000000000f1';
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'referees_applicant_or_pastor',
+  'a referee cannot have the applicant''s name, whatever its title, case or word order'
+);
+
+update public.applications
+set referees = ('[{"name": "Ref One", "phone": "+2348012345678", "email": "ref@example.test"},'
+  || ' {"name": "Ref Two", "phone": "+2348000000004", "email": "A@example.test"}]')::jsonb
+where id = '00000000-0000-0000-0000-0000000000f1';
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'referees_applicant_or_pastor',
+  'a referee cannot have the applicant''s phone number or email address'
+);
+
+update public.applications
+set referees = ('[{"name": "Rev. P", "phone": "+2348000000003", "email": "ref@example.test"},'
+  || ' {"name": "Ref Two", "phone": "+2348000000002", "email": "two@example.test"}]')::jsonb
+where id = '00000000-0000-0000-0000-0000000000f1';
+
+select is(
+  pg_temp.missing('00000000-0000-0000-0000-0000000000f1'),
+  'referees_applicant_or_pastor',
+  'a referee cannot have the pastor''s name or phone number'
 );
 
 update public.applications

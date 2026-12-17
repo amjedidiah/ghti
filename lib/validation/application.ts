@@ -198,7 +198,10 @@ export const applicationSubmitSchema = applicationDraftSchema.superRefine((value
       "Enter the referee's email address.",
     );
   }
-  for (const issue of repeatedRefereeDetails(values.referees)) {
+  for (const issue of [
+    ...refereesLikeApplicantOrPastor(values),
+    ...repeatedRefereeDetails(values.referees),
+  ]) {
     need(["referees", issue.index, issue.field], false, issue.message);
   }
 
@@ -217,13 +220,56 @@ const REPEATED_MESSAGES: Record<RefereeDetail, string> = {
   email: "Give a different email address: an earlier referee has this one.",
 };
 
+/** Titles left out when names are compared, so "Pastor John Eze" matches "John Eze". */
+const NAME_TITLES = new Set([
+  "mr",
+  "mrs",
+  "ms",
+  "miss",
+  "dr",
+  "prof",
+  "rev",
+  "revd",
+  "pastor",
+  "pst",
+  "bishop",
+  "apostle",
+  "evangelist",
+  "elder",
+  "deacon",
+  "deaconess",
+  "chief",
+  "engr",
+  "sir",
+]);
+
+/**
+ * A person's name in a form that compares equal however it was typed: the
+ * words without titles or dots, in lower case and in alphabetical order, so
+ * "Rev. Eze  John" matches "john eze". "" when empty. submit_application()
+ * compares names the same way (private.name_key).
+ */
+export function nameKey(...parts: string[]): string {
+  return parts
+    .join(" ")
+    .toLowerCase()
+    .replace(/[.,]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word !== "" && !NAME_TITLES.has(word))
+    .sort()
+    .join(" ");
+}
+
 /** A referee detail in a form that compares equal however it was typed, or "" when empty. */
 function comparable(field: RefereeDetail, value: string): string {
   const trimmed = value.trim();
   if (trimmed === "") return "";
   if (field === "phone") return normalisePhone(trimmed) ?? trimmed;
-  return trimmed.replace(/\s+/g, " ").toLowerCase();
+  if (field === "name") return nameKey(trimmed);
+  return trimmed.toLowerCase();
 }
+
+type RefereeIssue = { index: number; field: RefereeDetail; message: string };
 
 /**
  * GHTI's feedback (17 Dec 2026): no two referees may share a name, phone
@@ -232,8 +278,8 @@ function comparable(field: RefereeDetail, value: string): string {
  */
 export function repeatedRefereeDetails(
   referees: readonly Partial<RefereeValues>[],
-): { index: number; field: RefereeDetail; message: string }[] {
-  const issues: { index: number; field: RefereeDetail; message: string }[] = [];
+): RefereeIssue[] {
+  const issues: RefereeIssue[] = [];
   for (const field of ["name", "phone", "email"] as const) {
     const seen = new Set<string>();
     referees.forEach((referee, index) => {
@@ -245,6 +291,59 @@ export function repeatedRefereeDetails(
   }
   return issues;
 }
+
+/**
+ * GHTI's feedback (17 Dec 2026): a referee cannot be the applicant or their
+ * pastor, so no referee may have the applicant's name, phone number or email
+ * address, or the pastor's name or phone number (the form asks no pastor's
+ * email). The applicant's name matches with or without their other names.
+ * Empty answers never match. submit_application() checks the same.
+ */
+export function refereesLikeApplicantOrPastor(
+  values: Pick<
+    ApplicationValues,
+    "surname" | "firstName" | "otherNames" | "phone" | "email" | "pastorName" | "pastorPhone"
+  > & { referees: readonly Partial<RefereeValues>[] },
+): RefereeIssue[] {
+  const own = {
+    name: [
+      nameKey(values.firstName, values.surname),
+      nameKey(values.firstName, values.otherNames, values.surname),
+    ],
+    phone: [comparable("phone", values.phone)],
+    email: [comparable("email", values.email)],
+  };
+  const pastor = {
+    name: [comparable("name", values.pastorName)],
+    phone: [comparable("phone", values.pastorPhone)],
+    email: [] as string[],
+  };
+  const issues: RefereeIssue[] = [];
+  values.referees.forEach((referee, index) => {
+    for (const field of ["name", "phone", "email"] as const) {
+      const value = comparable(field, referee[field] ?? "");
+      if (value === "") continue;
+      if (own[field].includes(value)) {
+        issues.push({ index, field, message: APPLICANT_MESSAGES[field] });
+      } else if (pastor[field].includes(value)) {
+        issues.push({ index, field, message: PASTOR_MESSAGES[field] });
+      }
+    }
+  });
+  return issues;
+}
+
+const APPLICANT_MESSAGES: Record<RefereeDetail, string> = {
+  name: "Give someone other than yourself: this is your own name.",
+  phone: "Give a different phone number: this is your own number.",
+  email: "Give a different email address: this is your own email address.",
+};
+
+const PASTOR_MESSAGES: Record<RefereeDetail, string> = {
+  name: "Give someone other than your pastor: this is your pastor's name.",
+  phone: "Give a different phone number: this is your pastor's number.",
+  email: "Give a different email address: this is your pastor's email address.",
+};
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
@@ -300,6 +399,11 @@ export const MISSING_FIELD_MESSAGES: Record<string, { field: string; message: st
     field: "referees",
     message:
       "Give two different referees: their names, phone numbers and email addresses cannot repeat.",
+  },
+  referees_applicant_or_pastor: {
+    field: "referees",
+    message:
+      "Give referees other than yourself and your pastor: their names, phone numbers and email addresses must differ from yours and your pastor's.",
   },
   transcript: { field: "transcript", message: "Upload your certificates or results." },
   photo: { field: "photo", message: "Upload a passport photograph." },

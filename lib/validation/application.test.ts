@@ -4,7 +4,9 @@ import {
   applicationDraftSchema,
   applicationSubmitSchema,
   formatPhone,
+  nameKey,
   normalisePhone,
+  refereesLikeApplicantOrPastor,
   repeatedRefereeDetails,
   type ApplicationValues,
 } from "@/lib/validation/application";
@@ -264,5 +266,96 @@ describe("repeatedRefereeDetails", () => {
       ],
     });
     expect(Object.keys(messages(result)).sort()).toEqual(["referees.1.email", "referees.1.phone"]);
+  });
+});
+
+describe("nameKey", () => {
+  test("ignores case, spacing, dots, titles and word order", () => {
+    expect(nameKey("  Rev. Eze   JOHN ")).toBe("eze john");
+    expect(nameKey("Pastor John Eze")).toBe(nameKey("john eze"));
+  });
+
+  test("joins name parts and leaves out empty ones", () => {
+    expect(nameKey("Ada", "", "Obi")).toBe("ada obi");
+    expect(nameKey("", "  ")).toBe("");
+  });
+});
+
+describe("refereesLikeApplicantOrPastor", () => {
+  const referee = (details: { name?: string; phone?: string; email?: string }) => ({
+    ...noReferee,
+    ...details,
+  });
+
+  test("referees who are neither the applicant nor the pastor pass", () => {
+    expect(refereesLikeApplicantOrPastor(complete)).toEqual([]);
+  });
+
+  test("the applicant's name, phone or email is reported on that referee", () => {
+    const issues = refereesLikeApplicantOrPastor({
+      ...complete,
+      otherNames: "Chiamaka",
+      referees: [
+        complete.referees[0],
+        referee({ name: "Obi Ada Chiamaka", phone: "+234 803 123 4567", email: "ADA@example.com" }),
+      ],
+    });
+    expect(issues).toEqual([
+      {
+        index: 1,
+        field: "name",
+        message: "Give someone other than yourself: this is your own name.",
+      },
+      {
+        index: 1,
+        field: "phone",
+        message: "Give a different phone number: this is your own number.",
+      },
+      {
+        index: 1,
+        field: "email",
+        message: "Give a different email address: this is your own email address.",
+      },
+    ]);
+  });
+
+  test("the applicant's name matches without their other names too", () => {
+    const issues = refereesLikeApplicantOrPastor({
+      ...complete,
+      otherNames: "Chiamaka",
+      referees: [referee({ name: "Mrs Ada Obi" }), complete.referees[1]],
+    });
+    expect(issues.map(({ index, field }) => `${index}.${field}`)).toEqual(["0.name"]);
+  });
+
+  test("the pastor's name or phone is reported on that referee", () => {
+    const issues = refereesLikeApplicantOrPastor({
+      ...complete,
+      referees: [referee({ name: "John Eze", phone: "08030000001" }), complete.referees[1]],
+    });
+    expect(issues.map(({ message }) => message)).toEqual([
+      "Give someone other than your pastor: this is your pastor's name.",
+      "Give a different phone number: this is your pastor's number.",
+    ]);
+  });
+
+  test("empty answers never match", () => {
+    expect(
+      refereesLikeApplicantOrPastor({
+        ...empty,
+        referees: [referee({}), referee({ name: "Uche Okeke" })],
+      }),
+    ).toEqual([]);
+  });
+
+  test("the submit schema refuses a referee who is the applicant or the pastor", () => {
+    const result = applicationSubmitSchema.safeParse({
+      ...complete,
+      referees: [
+        { ...complete.referees[0], email: "ada@example.com" },
+        { ...complete.referees[1], name: "pastor JOHN eze" },
+      ],
+    });
+    expect(Object.keys(messages(result)).sort()).toEqual(["referees.0.email", "referees.1.name"]);
   });
 });
